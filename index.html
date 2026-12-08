@@ -423,7 +423,7 @@ const W1=wlSva(wl1), W2=wlSva(wl2);
 const TABS=[['home','Home'],['daily','Daily Summary'],['overview','Overview'],['sva','Standard vs Actual'],['production','Production'],['stock','Stock'],['densifier','Densifier'],['dispatch','Dispatch'],['washline','Washline 1 & 2'],['unit2','Unit 2'],['store','Store'],['cost','Cost / kg'],['electrical','Electricity'],['compare','Compare months'],['imports','Imports'],['expenses','Expenses'],['accounts','Accounts']].filter(t=>(window.HIDE||[]).indexOf(t[0])<0);
 const built={};
 const RENDER={};
-let curTab='home';
+let curTab=TABS.length?TABS[0][0]:'home';
 const BN=[['home'],['production'],['dispatch'],['accounts']].filter(b=>(window.HIDE||[]).indexOf(b[0])<0);
 (window.HIDE||[]).forEach(k=>{ const b=document.querySelector('#bnav button[data-k="'+k+'"]'); if(b) b.style.display='none'; });
 function show(id){
@@ -1834,7 +1834,7 @@ RENDER.imports = ()=>{
 };
 
 $('foot').innerHTML = `Sources: Monthly PRODUCTION BOOK (spinning, drawline, dispatch) · Sales Tracker · Electrical consumption file · Washline production Daily Reports (Monday Report, flake &amp; bottle stock) · Import Lumps FMS · Coal Purchase FMS · Densifier (Dencyfire) workbook. Standards: yield ${pct(STD.yield,0)}, A-grade ${pct(STD.A,1)}, usable waste ${pct(S.usable,1)}, non-usable ${pct(S.nonUsable,1)}, creel ${pct(S.creel,1)}, drafter ${pct(S.drafter,1)}, cutter ${pct(S.cutter,1)}; washline standards as per Monday Report. ${D.meta.month} target ${n0(TARGET_T)} t.`;
-show('home');
+show(curTab);
 }
 function dec(x){ if(!x) return null; return JSON.parse(new TextDecoder('utf-8').decode(Uint8Array.from(atob(x),function(c){ return c.charCodeAt(0); }))); }
 const API='https://script.google.com/macros/s/AKfycby3ciJfR9tCV0wxj4m4JLpcrNtnzxg0ZmlkAjlX2Wd9DArL5i1aiiqKqjcEtdFTOHKYxg/exec';
