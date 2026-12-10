@@ -1156,8 +1156,8 @@ const PLAN={rows:[],date:'',at:'',err:'',timer:null,loaded:false,
     const groups=[['Cotsyn','BlueOcean (Cotsyn)'],['Eco','Eco']].map(g=>({k:g[0],t:g[1],rows:rs.filter(x=>x.plant===g[0])})).filter(g=>g.rows.length);
     const T=agg(rs);
     const card=(t,a)=>{ const pa=a.kg?a.ka/a.kg*100:0, pm=a.kg?a.km/a.kg*100:0;
-      return `<div class="card"><h3>${t}</h3><div class="big">${n1(a.km/1000)}<small>t moved</small></div>
-      <div class="d">Plan ${n1(a.kg/1000)} t · balance <b class="${a.kg-a.km>0?'amb':'good'}">${n1((a.kg-a.km)/1000)} t</b></div>
+      return `<div class="card"><h3>${t}</h3><div class="big">${n1(a.kg/1000)}<small>t planned</small></div>
+      <div class="d" style="font-size:14px;margin-top:2px">Moved <b class="good">${n1(a.km/1000)} t</b> (${Math.round(pm)}%) · Balance <b class="${a.kg-a.km>0?'amb':'good'}">${n1((a.kg-a.km)/1000)} t</b></div>
       <div style="height:9px;border-radius:5px;background:#e5eaf0;margin:8px 0;position:relative;overflow:hidden"><div style="position:absolute;inset:0 auto 0 0;width:${pa.toFixed(1)}%;background:#f3c969"></div><div style="position:absolute;inset:0 auto 0 0;width:${pm.toFixed(1)}%;background:#2e8b57"></div></div>
       <div class="d">Vehicles arranged <b>${a.na} / ${a.n}</b> · moved from plant <b class="${a.nm===a.n?'good':''}">${a.nm} / ${a.n}</b></div></div>`; };
     const chipA=r=>r.arranged?'<span class="chip g">Arranged</span>':'<span class="chip">Not arranged</span>';
