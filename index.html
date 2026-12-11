@@ -862,6 +862,10 @@ RENDER.stock = ()=>{
   const flTable=(plant)=>{ const rows=fl.filter(r=>r.plant===plant); if(!rows.length) return ''; const bo=plant==='BlueOcean';
     return `<div class="card"><h3>${plant} · flake stock (t)</h3><table><tr><th class="l">Material</th><th>Opening</th><th>Receipt</th><th>Consumption</th><th>Closing</th>${bo?'<th>Incl. U2</th>':''}</tr>
     ${rows.map(r=>`<tr${r.item.toLowerCase()==='total'?' style="font-weight:700"':''}><td class="l">${r.item}</td><td>${n1(r.opening)}</td><td>${r.receipt?n1(r.receipt):'–'}</td><td>${r.consumption?n1(r.consumption):'–'}</td><td class="${r.flag?'bad':''}"><b>${r.flag==='error'?'#REF!':n1(r.closing)}</b></td>${bo?`<td>${n1(r.total)}</td>`:''}</tr>`).join('')}</table>${bo?'<div class="sub" style="margin-top:6px">Closing = stock at Unit 3. "Incl. U2" adds stock transferred to Unit 2.</div>':'<div class="sub" style="margin-top:6px">Eco receipts include transfer from Unit 3.</div>'}</div>`; };
+  const orm=D.otherRm||[];
+  const orTable=(plant)=>{ const rows=orm.filter(r=>r.plant===plant); if(!rows.length) return ''; const ec=plant==='Eco';
+    return `<div class="card"><h3>${plant} · other RM stock (t)</h3><div style="overflow-x:auto"><table><tr><th class="l">Material</th><th>Opening</th><th>Receive</th><th>Consumption</th><th>${ec?'Transfer from/to Unit 3':'Transfer to/from Unit 3'}</th><th>Return</th><th>Closing</th>${ec?'<th>Stock in Unit 2</th>':''}</tr>
+    ${rows.map(r=>`<tr${r.kind==='total'?' style="font-weight:700;background:var(--th)"':''}><td class="l">${r.item}</td><td>${n1(r.opening)}</td><td>${r.receipt?n1(r.receipt):'–'}</td><td>${r.consumption?n1(r.consumption):'–'}</td><td>${r.transfer?n1(r.transfer):'–'}</td><td>${r.ret?n1(r.ret):'–'}</td><td class="${r.flag?'bad':''}"><b>${r.flag==='error'?'#REF!':n1(r.closing)}</b></td>${ec?`<td>${r.u2?n1(r.u2):'–'}</td>`:''}</tr>`).join('')}</table></div></div>`; };
   const btTable=()=>{ if(!bt.length) return '';
     return `<div class="card"><h3>Bottle stock (t)</h3><table><tr><th class="l">Material</th><th>Opening</th><th>Receiving</th><th>Consumed</th><th>Sold</th><th>Closing</th></tr>
     ${bt.map(r=>{const tot=r.line==='Total'; return `<tr${tot?' style="font-weight:700"':''}><td class="l">${r.item}</td><td>${n1(r.opening)}</td><td>${n1(r.receiving)}</td><td>${n1(r.consume)}</td><td>${r.sold?n1(r.sold):'–'}</td><td class="${r.flag?'bad':''}"><b>${r.flag==='error'?'#REF!':n1(r.closing)}</b></td></tr>`}).join('')}</table></div>`; };
@@ -877,7 +881,7 @@ RENDER.stock = ()=>{
     ${ds.map(r=>{const tot=/^(current|year)/i.test(r.month); return `<tr${tot?' style="font-weight:700;background:var(--th)"':''}><td class="l">${r.month}</td><td>${n0(r.prod)}</td><td>${n0(r.disp)}</td><td>${n0(r.value)}</td><td>${n1(r.freight)}</td><td><b>${n1(r.rate)}</b></td><td>${n2(r.freightKg)}</td><td>${n1(r.perDay)}</td></tr>`}).join('')}</table></div>`; })();
   $('s-stock').innerHTML = `
   <div class="grid g4">
-    <div class="card"><h3>Finished goods stock</h3><div class="big">${n0(fgTot)}<small>t</small></div><div class="d">BlueOcean ${n0(fgBO)} t · Eco ${n0(fgEC)} t</div><div class="d mut">A + B grade, closing (DashBoard sheet)</div></div>
+    <div class="card"><h3>Finished goods stock</h3><div class="big">${n0(fgTot)}<small>t</small></div><div class="d">BlueOcean ${n0(fgBO)} t · Eco ${n0(fgEC)} t</div><div class="d mut">A + B grade, closing (Daily FG sheet)</div></div>
     <div class="card"><h3>Coal stock</h3><div class="big">${n0(coalTot)}<small>t</small></div><div class="d">${coalOnly.map(c=>c.unit.replace(/ - Coal/,'').replace(/Unit - 2/,'Unit 2')+' '+n0(c.closing)+' t').join(' · ')}</div>${minDays<1e9?`<div class="d ${dayCls(minDays)}">Lowest cover ${n1(minDays)} days</div>`:''}</div>
     <div class="card"><h3>Dispatch rate · ${ds.length?ds[0].month:'this month'}</h3><div class="big">₹ ${n1(ds.length?ds[0].rate:avgRate)}<small>/kg</small></div><div class="d">${ds.length?`Freight ₹ ${n2(ds[0].freightKg)}/kg · ${n0(ds[0].perDay)} t/day`:''}</div></div>
     <div class="card"><h3>Bottle &amp; flake stock</h3><div class="big">${n0(flTotal+btTotal)}<small>t</small></div><div class="d">Flake ${n0(flTotal)} t · Bottle ${n0(btTotal)} t</div>${flBad.length?`<div class="d bad">${flBad.length} line(s) need correction in the sheet</div>`:`<div class="d mut">Washline Dashboard${D.meta.stockDate?' · '+D.meta.stockDate:''}</div>`}</div>
@@ -917,6 +921,8 @@ RENDER.stock = ()=>{
   ${flBad.length?`<div class="note">⚠ Check the Washline Dashboard sheet: ${flBad.map(r=>(r.plant||r.line)+' · '+r.item+(r.flag==='error'?' (#REF! error)':' (negative closing)')).join('; ')}.</div>`:''}
   ${fl.length?`<div class="grid g2">${flTable('BlueOcean')}${flTable('Eco')}</div>`:'<div class="card">No flake stock lines found on the Washline Dashboard tab.</div>'}
   ${bt.length?`<div class="grid g2">${btTable()}<div class="card"><h3>Bottle &amp; flake · closing stock (t)</h3><div class="chd"><canvas id="k5"></canvas></div></div></div>`:''}
+
+  ${orm.length?`<h2>Other RM stock${D.meta.stockDate?` · as on ${D.meta.stockDate}`:''}</h2><div class="grid g2">${orTable('BlueOcean')}${orTable('Eco')}</div>`:''}
 
   <h2>Dispatch per kg · overall summary F.Y. 2026-27</h2>
   ${dsumHtml}
@@ -1894,7 +1900,7 @@ if((window.HIDE||[]).indexOf('stockbottle')>=0){
     try{ stockBase(); }finally{
       const root=$('s-stock'); if(!root) return;
       const g4=root.querySelector('.grid.g4'); if(g4){ [...g4.children].slice(0,3).forEach(c=>c.remove()); }   // FG stock, coal stock, dispatch rate cards
-      const drop=/finished goods|coal|dispatch per kg|this month by quality/i;
+      const drop=/finished goods|coal|other rm|dispatch per kg|this month by quality/i;
       [...root.children].forEach(el=>{ if(el.tagName==='H2' && drop.test(el.textContent)){
         let n=el.nextElementSibling; el.remove();
         while(n && n.tagName!=='H2'){ const nx=n.nextElementSibling; n.remove(); n=nx; }
