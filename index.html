@@ -1900,7 +1900,7 @@ $('foot').innerHTML = `Sources: Monthly PRODUCTION BOOK (spinning, drawline, dis
     const px=t=>String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;');
     const find=re=>rows.find(r=>re.test(r.status));
     const q=re=>{ const r=find(re); return r?r.qty:0; };
-    const icd=q(/at icd/i), trn=q(/in transit/i), nhv=q(/nhava/i), upc=q(/upcoming/i), lp=q(/total loading pending/i), unl=q(/unloading/i), bk=q(/booking/i), tot=q(/total containers/i)||(icd+trn+nhv+upc+lp);
+    const icd=q(/at icd/i), trn=q(/in transit/i), nhv=q(/nhava/i), upc=q(/upcoming/i), lp=q(/total loading pending/i), unl=q(/unloading/i), bk=q(/booking/i), tot=q(/total\s*cont/i)||(icd+trn+nhv+upc+lp);
     const seg=[['At ICD',icd,'#2e8b57'],['In transit',trn,'#2b7bbf'],['At Nhava Sheva',nhv,'#1aa6a6'],['Upcoming',upc,'#f0a92a'],['Loading pending',lp,'#8c97a3']];
     const sum2=seg.reduce((m,x)=>m+x[1],0)||1;
     const tile=(t,v,sub,col)=>`<div class="card"><h3>${t}</h3><div class="big ${col||''}">${v}<small> CNT</small></div><div class="d mut">${sub||''}</div></div>`;
