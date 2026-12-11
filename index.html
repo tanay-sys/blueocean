@@ -422,7 +422,7 @@ function wlSva(rows){
 const W1=wlSva(wl1), W2=wlSva(wl2);
 
 /* ---------- tabs ---------- */
-const TABS=[['home','Home'],['daily','Daily Summary'],['overview','Overview'],['sva','Standard vs Actual'],['production','Production'],['stock','Stock'],['densifier','Densifier'],['dispatch','Dispatch'],['washline','Washline 1 & 2'],['unit2','Unit 2'],['store','Store'],['cost','Cost / kg'],['electrical','Electricity'],['compare','Compare months'],['imports','Imports'],['expenses','Expenses'],['accounts','Accounts']].filter(t=>(window.HIDE||[]).indexOf(t[0])<0);
+const TABS=[['home','Home'],['daily','Daily Summary'],['overview','Overview'],['sva','Standard vs Actual'],['production','Production'],['stock','Stock'],['densifier','Densifier'],['dispatch','Dispatch'],['washline','Washline 1 & 2'],['unit2','Unit 2'],['store','Store'],['cost','Cost / kg'],['electrical','Electricity'],['compare','Compare months'],['imports','Import Lumps'],['expenses','Expenses'],['accounts','Accounts']].filter(t=>(window.HIDE||[]).indexOf(t[0])<0);
 const built={};
 const RENDER={};
 let curTab=TABS.length?TABS[0][0]:'home';
@@ -1129,6 +1129,7 @@ RENDER.accounts = ()=>{
   ${dailyBlock(pcDates,['Opening','Received','Expenses','Closing'],d=>{const r=pcm[d]; return `<td>${n0(r.opening)}</td><td>${cell(r.received)}</td><td>${cell(r.expenses)}</td><td><b>${n0(r.closing)}</b></td>`;},()=>`<td>${n0(pc[0].opening)}</td><td>${n0(pcRec)}</td><td>${n0(pcExp)}</td><td>${n0(pcLast.closing)}</td>`,pcLast.date)}`;
   PB.draw();
 };
+
 /* ================= DISPATCH PLAN (live) ================= */
 const PX=t=>String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;');
 const PLAN={rows:[],date:'',at:'',err:'',timer:null,loaded:false,
@@ -1886,6 +1887,48 @@ RENDER.imports = ()=>{
 };
 
 $('foot').innerHTML = `Sources: Monthly PRODUCTION BOOK (spinning, drawline, dispatch) · Sales Tracker · Electrical consumption file · Washline production Daily Reports (Monday Report, flake &amp; bottle stock) · Import Lumps FMS · Coal Purchase FMS · Densifier (Dencyfire) workbook. Standards: yield ${pct(STD.yield,0)}, A-grade ${pct(STD.A,1)}, usable waste ${pct(S.usable,1)}, non-usable ${pct(S.nonUsable,1)}, creel ${pct(S.creel,1)}, drafter ${pct(S.drafter,1)}, cutter ${pct(S.cutter,1)}; washline standards as per Monday Report. ${D.meta.month} target ${n0(TARGET_T)} t.`;
+/* ---- Import Lumps: container status block (from the import status file, updated every morning) ---- */
+(function(){
+  const base=RENDER.imports;
+  RENDER.imports=()=>{
+    base();
+    const rows=D.impStatus||[]; if(!rows.length) return;
+    const el=$('s-imports'); if(!el) return;
+    const asOf=rows[0].asOf||'';
+    const now=new Date(), today=now.getFullYear()+'-'+('0'+(now.getMonth()+1)).slice(-2)+'-'+('0'+now.getDate()).slice(-2);
+    const stale=asOf&&asOf<today;
+    const px=t=>String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+    const find=re=>rows.find(r=>re.test(r.status));
+    const q=re=>{ const r=find(re); return r?r.qty:0; };
+    const icd=q(/at icd/i), trn=q(/in transit/i), nhv=q(/nhava/i), upc=q(/upcoming/i), lp=q(/total loading pending/i), unl=q(/unloading/i), bk=q(/booking/i), tot=q(/total containers/i)||(icd+trn+nhv+upc+lp);
+    const seg=[['At ICD',icd,'#2e8b57'],['In transit',trn,'#2b7bbf'],['At Nhava Sheva',nhv,'#1aa6a6'],['Upcoming',upc,'#f0a92a'],['Loading pending',lp,'#8c97a3']];
+    const sum2=seg.reduce((m,x)=>m+x[1],0)||1;
+    const tile=(t,v,sub,col)=>`<div class="card"><h3>${t}</h3><div class="big ${col||''}">${v}<small> CNT</small></div><div class="d mut">${sub||''}</div></div>`;
+    const table=rows.map(r=>r.kind==='total'
+      ?`<tr style="font-weight:700;background:var(--chipgood)"><td class="l"></td><td class="l">${px(r.status)}</td><td>${r.qty}</td></tr>`
+      :`<tr><td class="l">${px(r.sr)}</td><td class="l">${px(r.status)}</td><td>${r.qty}</td></tr>`).join('');
+    const html=`<h2>Container status${asOf?' · as of '+dfull(asOf):''} ${stale?'<span class="chip a" style="vertical-align:middle">Not updated today</span>':'<span class="chip g" style="vertical-align:middle">Updated today</span>'}</h2>
+    <div class="grid g4">
+      ${tile('At ICD',icd,'Ready to bring to plant')}
+      ${tile('In transit',trn,'On the way')}
+      ${tile('At Nhava Sheva',nhv,'At port')}
+      ${tile('Upcoming',upc,'Booked, yet to ship')}
+    </div>
+    <div class="grid g4" style="margin-top:12px">
+      ${tile('Loading pending',lp,'Sep + Oct + Nov + Dec',lp>0?'amb':'')}
+      ${tile('Dec month unloading',unl,'Unloaded this month')}
+      ${tile('This month booking',bk,'Booked this month')}
+      ${tile('Total containers',tot,'All stages')}
+    </div>
+    <div class="card" style="margin-top:12px"><h3>Where the ${tot} containers are</h3>
+      <div style="display:flex;height:20px;border-radius:6px;overflow:hidden;background:#e5eaf0;margin:8px 0">${seg.map(x=>x[1]>0?`<div title="${x[0]} ${x[1]}" style="width:${(x[1]/sum2*100).toFixed(1)}%;background:${x[2]}"></div>`:'').join('')}</div>
+      <div class="d">${seg.map(x=>`<span style="margin-right:14px"><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${x[2]};margin-right:5px"></span>${x[0]} <b>${x[1]}</b></span>`).join('')}</div>
+      <div class="scroll" style="margin-top:10px"><table><tr><th class="l">Sr.</th><th class="l">Status</th><th>Containers</th></tr>${table}</table></div>
+      <div class="sub">From the import status file, updated every morning. Dashboard picks it up within the hour, or press the refresh button.</div></div>
+    <h2>Import lumps received${''}</h2>`;
+    el.insertAdjacentHTML('afterbegin',html);
+  };
+})();
 show(curTab);
 }
 function dec(x){ if(!x) return null; return JSON.parse(new TextDecoder('utf-8').decode(Uint8Array.from(atob(x),function(c){ return c.charCodeAt(0); }))); }
@@ -1980,6 +2023,7 @@ $('fSet').onsubmit=function(ev){
   }).catch(function(){ setBusy(b,false,'Save password & continue'); $('serr').textContent=NETERR; });
 };
 $('bOut').onclick=function(){ ls2s('bo_tok',null); location.reload(); };
+
 (function start(){
   var tok=ls2g('bo_tok'), em=ls2g('bo_em');
   if(tok && em){
