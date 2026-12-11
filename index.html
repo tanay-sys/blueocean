@@ -1978,12 +1978,12 @@ if((window.HIDE||[]).indexOf('stockbottle')>=0){
       ${tile('Stage not filled',nof.length,nof.length?'Ask concerned person to update':'All containers have a stage',nof.length?'amb':'')}
       ${tile('Reached factory',done.length,'Moved to Factory Arrived tab',done.length?'good':'')}
     </div>
-    <div class="card" style="margin-top:12px"><h3>${atIcd} containers waiting${miss.length?' · '+miss.length+' with details missing (PO / material / arrival date)':''}</h3>
+    <div class="card" style="margin-top:12px"><h3>${atIcd} containers waiting at ICD</h3>
       <div style="display:flex;height:20px;border-radius:6px;overflow:hidden;background:#e5eaf0;margin:8px 0">${bar.map(x=>x[1]>0?`<div title="${x[0]} ${x[1]}" style="width:${(x[1]/(T.length||1)*100).toFixed(1)}%;background:${x[2]}"></div>`:'').join('')}</div>
       <div class="scroll" style="margin-top:10px"><table><tr><th class="l">Stage</th><th>Containers</th><th>Stuck</th><th>Oldest (d)</th><th>Limit (d)</th></tr>${rowsSt}
         <tr style="font-weight:700;background:var(--chipgood)"><td class="l">Stage not filled</td><td>${nof.length}</td><td></td><td></td><td></td></tr></table></div>
       <div style="margin:12px 0 6px"><select id="cntSel" style="padding:6px 8px;border-radius:6px;border:1px solid var(--line,#ccd);background:var(--card,#fff);color:inherit">
-        <option value="icd">All at ICD</option><option value="stuck">Stuck only</option><option value="nof">Stage not filled</option><option value="miss">Details missing</option>
+        <option value="icd">All at ICD</option><option value="stuck">Stuck only</option><option value="nof">Stage not filled</option>
         ${[1,2,3,4,5,6,7,8,9,10,11,12].map(k=>`<option value="s${k}">${k}. ${NM[k]}</option>`).join('')}</select></div>
       <div class="scroll"><table id="cntTbl"></table></div>
       <div class="sub">From the Container Tracker sheet (stage and "stage since" are filled daily by the concerned person). STUCK = more days in a stage than its limit (limit is set per stage in the sheet's Lists tab; blank = no limit)${latest?'. Latest stage change recorded: '+dfull(latest):''}. Dashboard picks it up within the hour, or press the refresh button.</div></div>`;
@@ -1992,11 +1992,11 @@ if((window.HIDE||[]).indexOf('stockbottle')>=0){
     const rank=r=>r.flag==='STUCK'?0:r.flag==='NO DATE'?1:!r.stageNo?2:r.flag==='OK'?3:4;
     const draw=()=>{
       const v=$('cntSel').value;
-      let a=T.filter(r=>v==='icd'?r.stageNo!==12:v==='stuck'?r.flag==='STUCK':v==='nof'?!r.stageNo:v==='miss'?(r.check&&r.check!=='OK'):r.stageNo===+v.slice(1));
-      a=a.slice().sort((x,y)=>rank(x)-rank(y)||(y.daysStage-x.daysStage)||(y.daysIcd-x.daysIcd));
+      let a=T.filter(r=>v==='icd'?r.stageNo!==12:v==='stuck'?r.flag==='STUCK':v==='nof'?!r.stageNo:r.stageNo===+v.slice(1));
+      a=a.slice().sort((x,y)=>(x.arrived||'9999').localeCompare(y.arrived||'9999')||x.cont.localeCompare(y.cont));
       const fl=r=>r.flag==='STUCK'?'<b class="bad">STUCK</b>':r.flag==='NO DATE'?'<span class="amb">No date</span>':r.flag==='Done'?'<span class="mut">Done</span>':r.flag||'<span class="mut">-</span>';
-      $('cntTbl').innerHTML='<tr><th class="l">Container</th><th class="l">Stage</th><th>In stage (d)</th><th>At ICD (d)</th><th class="l">Flag</th><th class="l">BE No</th><th class="l">BE Date</th><th class="l">PO</th><th class="l">PI</th><th class="l">CI</th><th class="l">Material</th><th class="l">Supplier</th><th class="l">Remark</th></tr>'
-        +(a.length?a.map(r=>`<tr><td class="l"><b>${px(r.cont)}</b></td><td class="l">${r.stageNo?px(r.stage):'<span class="amb">not filled</span>'}</td><td>${r.since?r.daysStage+(r.maxDays?' / '+r.maxDays:''):'-'}</td><td>${r.arrived?r.daysIcd:'-'}</td><td class="l">${fl(r)}</td><td class="l">${px(r.be)}</td><td class="l">${r.beDate?dfull(r.beDate):''}</td><td class="l">${px(r.po)||'<span class="amb">-</span>'}</td><td class="l">${px(r.pi)}</td><td class="l">${px(r.ci)}</td><td class="l">${px(r.material)||'<span class="amb">-</span>'}</td><td class="l">${px(r.supplier)}</td><td class="l" style="min-width:180px;white-space:normal">${px(r.remark)}</td></tr>`).join(''):'<tr><td class="l" colspan="13">Nothing here.</td></tr>');
+      $('cntTbl').innerHTML='<tr><th class="l">Container No</th><th class="l">CI No</th><th class="l">Supplier</th><th class="l">Material</th><th>Qty (MT)</th><th class="l">Arrived at ICD</th><th class="l">Stage</th><th class="l">Remark</th></tr>'
+        +(a.length?a.map(r=>`<tr><td class="l"><b>${px(r.cont)}</b></td><td class="l">${px(r.ci)}</td><td class="l">${px(r.supplier)}</td><td class="l">${px(r.material)||'-'}</td><td>${r.mt?n2(r.mt):'-'}</td><td class="l">${r.arrived?dfull(r.arrived):'-'}</td><td class="l">${r.stageNo?px(r.stage)+(r.flag==='STUCK'?' <b class="bad">STUCK</b>':''):'<span class="amb">not filled</span>'}</td><td class="l" style="min-width:200px;white-space:normal">${px(r.remark)}</td></tr>`).join(''):'<tr><td class="l" colspan="8">Nothing here.</td></tr>');
     };
     $('cntSel').onchange=draw; draw();
   };
