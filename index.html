@@ -1950,6 +1950,57 @@ if((window.HIDE||[]).indexOf('stockbottle')>=0){
     el.insertAdjacentHTML('afterbegin',html);
   };
 })();
+/* ---- Import Lumps: containers at ICD, stage-wise (from the Container Tracker sheet) ---- */
+(function(){
+  const base=RENDER.imports;
+  RENDER.imports=()=>{
+    base();
+    const T0=D.cntTrack||[], ARR=D.cntArr||[]; if(!T0.length&&!ARR.length) return;
+    const el=$('s-imports'); if(!el) return;
+    const px=t=>String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+    const todayMs=Date.UTC(new Date().getFullYear(),new Date().getMonth(),new Date().getDate());
+    const dd=s=>s?Math.round((todayMs-Date.parse(s+'T00:00:00Z'))/864e5):0;
+    const T=T0.concat(ARR.map(a=>({cont:a.cont,po:a.po,pi:a.pi,ci:a.ci,supplier:a.supplier,material:a.material,be:a.be,beDate:a.beDate,arrived:a.arrived,stage:'12. FACTORY ARRIVAL',stageNo:12,since:a.since,daysStage:dd(a.since),daysIcd:dd(a.arrived),maxDays:0,flag:'Done',chase:'',check:'OK',remark:a.remark})));
+    const NM=['','SWBL','Warehousing permission','Container destuff','Custom examination','Sampling','Sample sent to CIPET','CIPET report','FAG status','Custom Mandideep','Custom approval','Duty payment','Factory arrival'];
+    const COL=['#d0d5db','#8c97a3','#7a8794','#5f7d95','#2b7bbf','#1f8fc0','#1aa6a6','#2e9e8a','#4caf50','#9bb83a','#f0a92a','#e8862a','#2e8b57'];
+    const inproc=T.filter(r=>r.stageNo>=1&&r.stageNo<=11), nof=T.filter(r=>!r.stageNo), done=T.filter(r=>r.stageNo===12), miss=T.filter(r=>r.check&&r.check!=='OK');
+    const stuckAll=T.filter(r=>r.flag==='STUCK'), noDate=T.filter(r=>r.flag==='NO DATE');
+    const st=k=>{ const a=T.filter(r=>r.stageNo===k); return {n:a.length,stuck:a.filter(r=>r.flag==='STUCK').length,old:a.reduce((m,r)=>Math.max(m,r.daysStage||0),0),mx:(a[0]||{}).maxDays||0}; };
+    const tile=(t,v,sub,col)=>`<div class="card"><h3>${t}</h3><div class="big ${col||''}">${v}<small> CNT</small></div><div class="d mut">${sub||''}</div></div>`;
+    const latest=T.reduce((m,r)=>r.since&&r.since>m?r.since:m,'');
+    const atIcd=inproc.length+nof.length;
+    const bar=[0,1,2,3,4,5,6,7,8,9,10,11,12].map(k=>[k?NM[k]:'Stage not filled',k?st(k).n:nof.length,COL[k]]);
+    const rowsSt=[1,2,3,4,5,6,7,8,9,10,11,12].map(k=>{ const s=st(k); return `<tr><td class="l">${k}. ${NM[k]}</td><td><b>${s.n}</b></td><td>${s.stuck?`<b class="bad">${s.stuck}</b>`:'<span class="mut">0</span>'}</td><td>${s.n?s.old:'-'}</td><td>${s.mx||'-'}</td></tr>`; }).join('');
+    const html=`<h2>Containers at ICD · stage-wise ${stuckAll.length?`<span class="chip" style="vertical-align:middle">${stuckAll.length} stuck</span>`:''} ${nof.length?`<span class="chip a" style="vertical-align:middle">${nof.length} stage not filled</span>`:''}</h2>
+    <div class="grid g4">
+      ${tile('In process at ICD',inproc.length,'Stages 1 to 11')}
+      ${tile('Stuck',stuckAll.length,stuckAll.length?'More days than the stage limit':'None over the limit',stuckAll.length?'bad':'')}
+      ${tile('Stage not filled',nof.length,nof.length?'Ask concerned person to update':'All containers have a stage',nof.length?'amb':'')}
+      ${tile('Reached factory',done.length,'Moved to Factory Arrived tab',done.length?'good':'')}
+    </div>
+    <div class="card" style="margin-top:12px"><h3>${atIcd} containers waiting${miss.length?' · '+miss.length+' with details missing (PO / material / arrival date)':''}</h3>
+      <div style="display:flex;height:20px;border-radius:6px;overflow:hidden;background:#e5eaf0;margin:8px 0">${bar.map(x=>x[1]>0?`<div title="${x[0]} ${x[1]}" style="width:${(x[1]/(T.length||1)*100).toFixed(1)}%;background:${x[2]}"></div>`:'').join('')}</div>
+      <div class="scroll" style="margin-top:10px"><table><tr><th class="l">Stage</th><th>Containers</th><th>Stuck</th><th>Oldest (d)</th><th>Limit (d)</th></tr>${rowsSt}
+        <tr style="font-weight:700;background:var(--chipgood)"><td class="l">Stage not filled</td><td>${nof.length}</td><td></td><td></td><td></td></tr></table></div>
+      <div style="margin:12px 0 6px"><select id="cntSel" style="padding:6px 8px;border-radius:6px;border:1px solid var(--line,#ccd);background:var(--card,#fff);color:inherit">
+        <option value="icd">All at ICD</option><option value="stuck">Stuck only</option><option value="nof">Stage not filled</option><option value="miss">Details missing</option>
+        ${[1,2,3,4,5,6,7,8,9,10,11,12].map(k=>`<option value="s${k}">${k}. ${NM[k]}</option>`).join('')}</select></div>
+      <div class="scroll"><table id="cntTbl"></table></div>
+      <div class="sub">From the Container Tracker sheet (stage and "stage since" are filled daily by the concerned person). STUCK = more days in a stage than its limit (limit is set per stage in the sheet's Lists tab; blank = no limit)${latest?'. Latest stage change recorded: '+dfull(latest):''}. Dashboard picks it up within the hour, or press the refresh button.</div></div>`;
+    const hs=Array.from(el.querySelectorAll('h2')).find(x=>/import lumps received/i.test(x.textContent));
+    if(hs) hs.insertAdjacentHTML('beforebegin',html); else el.insertAdjacentHTML('afterbegin',html);
+    const rank=r=>r.flag==='STUCK'?0:r.flag==='NO DATE'?1:!r.stageNo?2:r.flag==='OK'?3:4;
+    const draw=()=>{
+      const v=$('cntSel').value;
+      let a=T.filter(r=>v==='icd'?r.stageNo!==12:v==='stuck'?r.flag==='STUCK':v==='nof'?!r.stageNo:v==='miss'?(r.check&&r.check!=='OK'):r.stageNo===+v.slice(1));
+      a=a.slice().sort((x,y)=>rank(x)-rank(y)||(y.daysStage-x.daysStage)||(y.daysIcd-x.daysIcd));
+      const fl=r=>r.flag==='STUCK'?'<b class="bad">STUCK</b>':r.flag==='NO DATE'?'<span class="amb">No date</span>':r.flag==='Done'?'<span class="mut">Done</span>':r.flag||'<span class="mut">-</span>';
+      $('cntTbl').innerHTML='<tr><th class="l">Container</th><th class="l">Stage</th><th>In stage (d)</th><th>At ICD (d)</th><th class="l">Flag</th><th class="l">BE No</th><th class="l">BE Date</th><th class="l">PO</th><th class="l">PI</th><th class="l">CI</th><th class="l">Material</th><th class="l">Supplier</th><th class="l">Remark</th></tr>'
+        +(a.length?a.map(r=>`<tr><td class="l"><b>${px(r.cont)}</b></td><td class="l">${r.stageNo?px(r.stage):'<span class="amb">not filled</span>'}</td><td>${r.since?r.daysStage+(r.maxDays?' / '+r.maxDays:''):'-'}</td><td>${r.arrived?r.daysIcd:'-'}</td><td class="l">${fl(r)}</td><td class="l">${px(r.be)}</td><td class="l">${r.beDate?dfull(r.beDate):''}</td><td class="l">${px(r.po)||'<span class="amb">-</span>'}</td><td class="l">${px(r.pi)}</td><td class="l">${px(r.ci)}</td><td class="l">${px(r.material)||'<span class="amb">-</span>'}</td><td class="l">${px(r.supplier)}</td><td class="l" style="min-width:180px;white-space:normal">${px(r.remark)}</td></tr>`).join(''):'<tr><td class="l" colspan="13">Nothing here.</td></tr>');
+    };
+    $('cntSel').onchange=draw; draw();
+  };
+})();
 show(curTab);
 }
 function dec(x){ if(!x) return null; return JSON.parse(new TextDecoder('utf-8').decode(Uint8Array.from(atob(x),function(c){ return c.charCodeAt(0); }))); }
