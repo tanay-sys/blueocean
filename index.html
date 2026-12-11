@@ -1970,7 +1970,7 @@ if((window.HIDE||[]).indexOf('stockbottle')>=0){
     const latest=T.reduce((m,r)=>r.since&&r.since>m?r.since:m,'');
     const atIcd=inproc.length+nof.length;
     const bar=[0,1,2,3,4,5,6,7,8,9,10,11,12].map(k=>[k?NM[k]:'Stage not filled',k?st(k).n:nof.length,COL[k]]);
-    const rowsSt=[1,2,3,4,5,6,7,8,9,10,11,12].map(k=>{ const s=st(k); return `<tr><td class="l">${k}. ${NM[k]}</td><td><b>${s.n}</b></td><td>${s.stuck?`<b class="bad">${s.stuck}</b>`:'<span class="mut">0</span>'}</td><td>${s.n?s.old:'-'}</td><td>${s.mx||'-'}</td></tr>`; }).join('');
+    const rowsSt=[1,2,3,4,5,6,7,8,9,10,11,12].map(k=>{ const s=st(k); return `<tr><td class="l">${k}. ${NM[k]}</td><td><b>${s.n}</b></td></tr>`; }).join('');
     const html=`<h2>Containers at ICD · stage-wise ${stuckAll.length?`<span class="chip" style="vertical-align:middle">${stuckAll.length} stuck</span>`:''} ${nof.length?`<span class="chip a" style="vertical-align:middle">${nof.length} stage not filled</span>`:''}</h2>
     <div class="grid g4">
       ${tile('In process at ICD',inproc.length,'Stages 1 to 11')}
@@ -1980,8 +1980,8 @@ if((window.HIDE||[]).indexOf('stockbottle')>=0){
     </div>
     <div class="card" style="margin-top:12px"><h3>${atIcd} containers waiting at ICD</h3>
       <div style="display:flex;height:20px;border-radius:6px;overflow:hidden;background:#e5eaf0;margin:8px 0">${bar.map(x=>x[1]>0?`<div title="${x[0]} ${x[1]}" style="width:${(x[1]/(T.length||1)*100).toFixed(1)}%;background:${x[2]}"></div>`:'').join('')}</div>
-      <div class="scroll" style="margin-top:10px"><table><tr><th class="l">Stage</th><th>Containers</th><th>Stuck</th><th>Oldest (d)</th><th>Limit (d)</th></tr>${rowsSt}
-        <tr style="font-weight:700;background:var(--chipgood)"><td class="l">Stage not filled</td><td>${nof.length}</td><td></td><td></td><td></td></tr></table></div>
+      <div class="scroll" style="margin-top:10px"><table><tr><th class="l">Stage</th><th>Containers</th></tr>${rowsSt}
+        <tr style="font-weight:700;background:var(--chipgood)"><td class="l">Stage not filled</td><td>${nof.length}</td></tr></table></div>
       <div style="margin:12px 0 6px"><select id="cntSel" style="padding:6px 8px;border-radius:6px;border:1px solid var(--line,#ccd);background:var(--card,#fff);color:inherit">
         <option value="icd">All at ICD</option><option value="stuck">Stuck only</option><option value="nof">Stage not filled</option>
         ${[1,2,3,4,5,6,7,8,9,10,11,12].map(k=>`<option value="s${k}">${k}. ${NM[k]}</option>`).join('')}</select></div>
