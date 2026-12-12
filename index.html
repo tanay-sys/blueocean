@@ -61,6 +61,7 @@ table{border-collapse:collapse;width:100%;font-size:12.5px}
 th,td{padding:6px 9px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
 th{background:var(--th);font-weight:650;color:var(--muted)}
 th:first-child,td:first-child,td.l,th.l{text-align:left}
+#cntTbl th{position:sticky;top:0;z-index:4;background:var(--th);box-shadow:0 1px 0 var(--line)}
 td.bt{min-width:84px}
 tr.cur td{font-weight:700;background:var(--cur)}
 tr.tot td{font-weight:700;border-top:2px solid var(--line);background:var(--th)}
@@ -178,6 +179,9 @@ table.dst td.l,table.dst th.l{max-width:none!important;min-width:0!important;pos
 table.dst td.ar,table.dst th.l:first-child{min-width:68px}
 table.dst th.c{min-width:58px}
 @media(max-width:700px){table.dst th,table.dst td{font-size:11px;padding:5px 3px}table.dst td.ar,table.dst th.l:first-child{min-width:62px}table.dst th.c{min-width:52px}.dstitle{font-size:17px}}
+.scroll table:not(.dst) th{position:sticky;top:0;z-index:3;background:var(--th);box-shadow:0 1px 0 var(--line)}
+.scroll table:not(.dst) th.l{z-index:5}
+.scroll.vs{max-height:70vh}
 </style>
 </head>
 <body>
@@ -1985,7 +1989,7 @@ if((window.HIDE||[]).indexOf('stockbottle')>=0){
       <div style="margin:12px 0 6px"><select id="cntSel" style="padding:6px 8px;border-radius:6px;border:1px solid var(--line,#ccd);background:var(--card,#fff);color:inherit">
         <option value="icd">All at ICD</option><option value="stuck">Stuck only</option><option value="nof">Stage not filled</option>
         ${[1,2,3,4,5,6,7,8,9,10,11,12].map(k=>`<option value="s${k}">${NM[k]}</option>`).join('')}</select></div>
-      <div class="scroll"><table id="cntTbl"></table></div>
+      <div class="scroll" style="max-height:460px"><table id="cntTbl"></table></div>
       <div class="sub">From the Container Tracker sheet (stage and "stage since" are filled daily by the concerned person). STUCK = more days in a stage than its limit (limit is set per stage in the sheet's Lists tab; blank = no limit)${latest?'. Latest stage change recorded: '+dfull(latest):''}. Dashboard picks it up within the hour, or press the refresh button.</div></div>`;
     const hs=Array.from(el.querySelectorAll('h2')).find(x=>/import lumps received/i.test(x.textContent));
     if(hs) hs.insertAdjacentHTML('beforebegin',html); else el.insertAdjacentHTML('afterbegin',html);
@@ -2105,6 +2109,21 @@ $('bOut').onclick=function(){ ls2s('bo_tok',null); location.reload(); };
   } else { showLogin(''); }
 })();
 if('serviceWorker' in navigator){ try{ navigator.serviceWorker.register('sw.js'); }catch(e){} }
+
+/* sticky headings everywhere: long tables get their own scroll box so the heading row stays visible */
+function stickify(){
+  try{
+    document.querySelectorAll('table').forEach(t=>{
+      if(t.dataset.st||t.classList.contains('dst')||t.id==='cntTbl'||t.closest('.scroll')||t.parentElement.closest('table')) return;
+      if(!t.querySelector('th')||t.rows.length<12) return;
+      t.dataset.st='1';
+      const w=document.createElement('div'); w.className='scroll vs';
+      t.parentNode.insertBefore(w,t); w.appendChild(t);
+    });
+  }catch(e){}
+}
+(function(){ let tm=null; const go=()=>{ clearTimeout(tm); tm=setTimeout(stickify,120); };
+  new MutationObserver(go).observe(document.documentElement,{childList:true,subtree:true}); go(); })();
 </script>
 </body>
 </html>
