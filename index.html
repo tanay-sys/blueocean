@@ -1330,10 +1330,10 @@ RENDER.dispatch = ()=>{
   <div class="card"><div style="overflow-x:auto"><table><tr><th class="l">Material (denier x length)</th><th class="l">Colour</th><th class="l">Grade</th><th>Orders</th><th>Ordered t</th><th>Dispatched t</th><th>Balance t</th><th>Avg rate ₹/kg</th></tr>
   ${ml.map(o=>`<tr><td class="l">${sx(o.material)}</td><td class="l">${sx(o.color)}</td><td class="l">${sx(o.grade)}</td><td>${n0(o.n)}</td><td>${n1(o.qty/1000)}</td><td>${n1(o.disp/1000)}</td><td><b>${n1(o.bal/1000)}</b></td><td>${o.qty>0?n1(o.rv/o.qty):'–'}</td></tr>`).join('')}</table></div>
   <div class="sub">Average rate is weighted by ordered quantity · sorted by balance quantity.</div></div>` : '';
-  const cdR=disp.filter(r=>(r.cd||0)>0), cdV=sum(cdR,r=>r.cd), cdQ=sum(cdR,r=>r.qty)/1000;
+  const cdR=D.dispatch.filter(r=>(r.cd||0)>0), cdV=sum(cdR,r=>r.cd), cdQ=sum(cdR,r=>r.qty)/1000, cdX=cdR.filter(r=>r.plant==='advance'||r.plant==='cancel').length;
   const frR=disp.filter(r=>r.freight>0), frAll=sum(frR,r=>r.qty)>0?sum(frR,r=>r.freight)/sum(frR,r=>r.qty):null;
   const frPl=k=>{ const l=frR.filter(r=>r.plant===k), q=sum(l,r=>r.qty); return q>0?sum(l,r=>r.freight)/q:null; };
-  const cdCard=`<div class="card"><h3>CD dispatch</h3><div class="big">${cdV>0?'₹ '+n2(cdV/1e7):'–'}<small>${cdV>0?'Cr':''}</small></div><div class="d">${cdV>0?`<b>${n0(cdQ)} t</b> · ${cdR.length} invoices · ${dispT>0?pct(cdQ/dispT,0):'–'} of dispatch`:'No CD value in the Dispatch sheet yet'}</div></div>`;
+  const cdCard=`<div class="card"><h3>CD dispatch</h3><div class="big">${cdV>0?'₹ '+n2(cdV/1e7):'–'}<small>${cdV>0?'Cr':''}</small></div><div class="d">${cdV>0?`<b>${n0(cdQ)} t</b> · ${cdR.length} invoices${cdX?' (incl. '+cdX+' advance / cancelled)':''} · ${dispT>0?pct(cdQ/dispT,0):'–'} of dispatch`:'No CD value in the Dispatch sheet yet'}</div></div>`;
   const frCard=`<div class="card"><h3>Freight per kg</h3><div class="big">${frAll==null?'–':'₹ '+n2(frAll)}<small>/kg</small></div><div class="d">BlueOcean ${frPl('Cotsyn')==null?'–':'₹ '+n2(frPl('Cotsyn'))} · Eco ${frPl('Eco')==null?'–':'₹ '+n2(frPl('Eco'))} · total ₹ ${n1(sum(frR,r=>r.freight)/1e5)} lakh</div></div>`;
   $('s-dispatch').innerHTML = '<div id="dplanBox"></div>' + salesBlock + `
   <h2>Dispatch</h2>
