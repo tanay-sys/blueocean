@@ -1330,6 +1330,11 @@ RENDER.dispatch = ()=>{
   <div class="card"><div style="overflow-x:auto"><table><tr><th class="l">Material (denier x length)</th><th class="l">Colour</th><th class="l">Grade</th><th>Orders</th><th>Ordered t</th><th>Dispatched t</th><th>Balance t</th><th>Avg rate ₹/kg</th></tr>
   ${ml.map(o=>`<tr><td class="l">${sx(o.material)}</td><td class="l">${sx(o.color)}</td><td class="l">${sx(o.grade)}</td><td>${n0(o.n)}</td><td>${n1(o.qty/1000)}</td><td>${n1(o.disp/1000)}</td><td><b>${n1(o.bal/1000)}</b></td><td>${o.qty>0?n1(o.rv/o.qty):'–'}</td></tr>`).join('')}</table></div>
   <div class="sub">Average rate is weighted by ordered quantity · sorted by balance quantity.</div></div>` : '';
+  const cdR=disp.filter(r=>(r.cd||0)>0), cdV=sum(cdR,r=>r.cd), cdQ=sum(cdR,r=>r.qty)/1000;
+  const frR=disp.filter(r=>r.freight>0), frAll=sum(frR,r=>r.qty)>0?sum(frR,r=>r.freight)/sum(frR,r=>r.qty):null;
+  const frPl=k=>{ const l=frR.filter(r=>r.plant===k), q=sum(l,r=>r.qty); return q>0?sum(l,r=>r.freight)/q:null; };
+  const cdCard=`<div class="card"><h3>CD dispatch</h3><div class="big">${cdV>0?'₹ '+n2(cdV/1e7):'–'}<small>${cdV>0?'Cr':''}</small></div><div class="d">${cdV>0?`<b>${n0(cdQ)} t</b> · ${cdR.length} invoices · ${dispT>0?pct(cdQ/dispT,0):'–'} of dispatch`:'No CD value in the Dispatch sheet yet'}</div></div>`;
+  const frCard=`<div class="card"><h3>Freight per kg</h3><div class="big">${frAll==null?'–':'₹ '+n2(frAll)}<small>/kg</small></div><div class="d">BlueOcean ${frPl('Cotsyn')==null?'–':'₹ '+n2(frPl('Cotsyn'))} · Eco ${frPl('Eco')==null?'–':'₹ '+n2(frPl('Eco'))} · total ₹ ${n1(sum(frR,r=>r.freight)/1e5)} lakh</div></div>`;
   $('s-dispatch').innerHTML = '<div id="dplanBox"></div>' + salesBlock + `
   <h2>Dispatch</h2>
   <div class="grid g4">
@@ -1337,6 +1342,7 @@ RENDER.dispatch = ()=>{
     <div class="card"><h3>Cotsyn (BlueOcean)</h3><div class="big">${n0(pl.Cotsyn.t)}<small>t</small></div><div class="d">₹ ${n1(pl.Cotsyn.v)} lakh · avg ₹ ${n1(pl.Cotsyn.v*1e5/(pl.Cotsyn.t*1000))}/kg</div></div>
     <div class="card"><h3>Eco</h3><div class="big">${n0(pl.Eco.t)}<small>t</small></div><div class="d">₹ ${n1(pl.Eco.v)} lakh · avg ₹ ${n1(pl.Eco.v*1e5/(pl.Eco.t*1000))}/kg</div></div>
     <div class="card"><h3>Customer concentration</h3><div class="big">${pct(topShare,0)}<small>top 10</small></div><div class="d">${parties.length} parties · ${byDest.length} destinations</div></div>
+    ${frCard}${cdCard}
   </div>
 
   ${xBlock}
