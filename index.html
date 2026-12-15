@@ -232,6 +232,7 @@ table.dst th.c{min-width:58px}
   <section id="s-overview"></section>
   <section id="s-sva"></section>
   <section id="s-production"></section>
+  <section id="s-gp"></section>
   <section id="s-stock"></section>
   <section id="s-densifier"></section>
   <section id="s-dispatch"></section>
@@ -426,7 +427,7 @@ function wlSva(rows){
 const W1=wlSva(wl1), W2=wlSva(wl2);
 
 /* ---------- tabs ---------- */
-const TABS=[['home','Home'],['daily','Daily Summary'],['overview','Overview'],['sva','Standard vs Actual'],['production','Production'],['stock','Stock'],['densifier','Densifier'],['dispatch','Dispatch'],['washline','Washline 1 & 2'],['unit2','Unit 2'],['store','Store'],['cost','Cost / kg'],['electrical','Electricity'],['compare','Compare months'],['imports','Import Lumps'],['expenses','Expenses'],['accounts','Accounts']].filter(t=>(window.HIDE||[]).indexOf(t[0])<0);
+const TABS=[['home','Home'],['daily','Daily Summary'],['overview','Overview'],['sva','Standard vs Actual'],['production','Production'],['gp','GP'],['stock','Stock'],['densifier','Densifier'],['dispatch','Dispatch'],['washline','Washline 1 & 2'],['unit2','Unit 2'],['store','Store'],['cost','Cost / kg'],['electrical','Electricity'],['compare','Compare months'],['imports','Import Lumps'],['expenses','Expenses'],['accounts','Accounts']].filter(t=>(window.HIDE||[]).indexOf(t[0])<0);
 const built={};
 const RENDER={};
 let curTab=TABS.length?TABS[0][0]:'home';
@@ -944,6 +945,76 @@ RENDER.stock = ()=>{
 
 
 /* ================= DENSIFIER ================= */
+/* ---------- GP: daily raw-material mixing and cost per kg (source: DAILY MIXING GP SHEET) ---------- */
+RENDER.gp = ()=>{
+  const sx=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+  const el=$('s-gp'), DY=(D.gpDays||[]).slice().sort((a,b)=>a.date<b.date?-1:1), LN=D.gpLines||[];
+  if(!DY.length){ el.innerHTML='<div class="card">GP data is not available yet. It appears here once a day of the Daily Mixing GP Sheet has been read (press ↻ to refresh).</div>'; return; }
+  const dates=DY.map(d=>d.date); let cur=dates[dates.length-1], pl='c', gch=[];
+  const P={c:{n:'BlueOcean (Cotsyn)',s:'off-white',col:C.bo},e:{n:'Eco',s:'black',col:C.eco}};
+  const cat=r=>{ const t=String(r.item).toLowerCase();
+    if(r.grp==='flake') return 'Flake';
+    if(/sheet|chips/.test(t)) return 'Sheet & chips';
+    if(/pop|poy|dty/.test(t)) return 'Popcorn / POY / DTY';
+    if(/lump|decsif|strip/.test(t)) return 'Lump / strip / densifier';
+    return 'Master batch & zipper'; };
+  const dlt=(v,p)=>{ if(p==null||!isFinite(p)||!p) return ''; const x=v-p; if(Math.abs(x)<0.005) return '<span class="mut">same as previous day</span>'; return '<span class="'+(x>0?'bad':'good')+'">'+(x>0?'▲ ':'▼ ')+n2(Math.abs(x))+'</span> <span class="mut">vs previous day</span>'; };
+  function build(d,k,pv){
+    const raw=d[k+'Raw'], adj=d[k+'Adj'], op=d[k+'Opex'], tot=d[k+'Cost'];
+    return {raw, loss:Math.max(0,adj-raw), op, tot, yld:adj>0?raw/adj:null, pv:pv?pv[k+'Cost']:null};
+  }
+  function draw(){
+    gch.forEach(c=>{ try{c.destroy();}catch(e){} }); gch=[];
+    const d=DY.find(x=>x.date===cur), i=dates.indexOf(cur), pv=i>0?DY[i-1]:null;
+    const ln=LN.filter(r=>r.date===cur);
+    const B={c:build(d,'c',pv), e:build(d,'e',pv)};
+    const mx=Math.max(B.c.tot,B.e.tot,1);
+    const flakeShare=k=>{ const r=ln.find(x=>x.grp==='flaketot'); return r?r[k+'Pct']:0; };
+    const card=k=>{ const b=B[k], q=d[k+'Qty']; return `<div class="card"><h3>${P[k].n} · ${P[k].s}</h3>
+      <div class="big">₹ ${n2(b.tot)}<small>cost per kg of fibre</small></div>
+      <div class="d" style="margin:2px 0 8px">${dlt(b.tot,b.pv)}</div>
+      <table><tr><td class="l">Raw material mix cost</td><td>₹ ${n2(b.raw)}</td></tr>
+      <tr><td class="l">Yield loss (fibre yield ${b.yld==null?'–':pct(b.yld)})</td><td>₹ ${n2(b.loss)}</td></tr>
+      <tr><td class="l">Operating cost</td><td>₹ ${n2(b.op)}</td></tr>
+      <tr class="tot"><td class="l">Total cost</td><td>₹ ${n2(b.tot)}</td></tr></table>
+      <div class="sub" style="margin-top:8px">Charging ${n1(q/1000)} t · flake share ${pct(flakeShare(k))}</div></div>`; };
+    const seg=(v,col,lab)=>v>0?`<div title="${lab} ₹ ${n2(v)}" style="width:${(v/mx*100).toFixed(2)}%;background:${col};color:#fff;font-size:11px;font-weight:600;display:flex;align-items:center;justify-content:center;overflow:hidden;white-space:nowrap">${v/mx>0.09?n2(v):''}</div>`:'';
+    const bar=k=>{ const b=B[k]; return `<div style="display:flex;align-items:center;gap:8px;margin:7px 0"><div style="width:96px;font-size:12px;font-weight:600">${P[k].n.replace(' (Cotsyn)','')}</div><div style="flex:1;display:flex;height:26px;border-radius:6px;overflow:hidden;background:var(--th)">${seg(b.raw,C.navy,'Raw material')}${seg(b.loss,C.std,'Yield loss')}${seg(b.op,C.grey,'Operating')}</div><div style="width:58px;text-align:right;font-weight:700">${n2(b.tot)}</div></div>`; };
+    const tbl=()=>{
+      const r0=ln.filter(r=>r[pl+'Qty']>0||r.grp==='flaketot'||r.grp==='total');
+      const hid=ln.filter(r=>r.grp!=='flaketot'&&r.grp!=='total'&&!(r[pl+'Qty']>0)).length;
+      const row=r=>{ const tot=r.grp==='flaketot'||r.grp==='total', q=r[pl+'Qty'], m=r[pl+'Pct'], rt=r[pl+'Rate'], aj=r[pl+'Adj'], cs=r[pl+'Cost'];
+        const dash=v=>(v&&isFinite(v))?n2(v):'–';
+        return `<tr${tot?' class="tot"':''}><td class="l">${sx(r.item)}</td><td>${n0(q)}</td><td>${pct(m,2)}</td><td>${tot?'':dash(rt)}</td><td>${tot?'':dash(aj)}</td><td>${r.grp==='total'?n2(d[pl+'Raw']):dash(cs)}</td></tr>`; };
+      const foot=`<tr class="tot"><td class="l">Cost after yield</td><td></td><td></td><td></td><td></td><td>${n2(d[pl+'Adj'])}</td></tr>
+        <tr class="tot"><td class="l">Operating cost</td><td></td><td></td><td></td><td></td><td>${n2(d[pl+'Opex'])}</td></tr>
+        <tr class="tot"><td class="l">Total cost ₹/kg</td><td></td><td></td><td></td><td></td><td>${n2(d[pl+'Cost'])}</td></tr>`;
+      return `<div class="scroll vs" style="max-height:620px"><table><tr><th class="l">Material</th><th>Qty kg</th><th>Mix %</th><th>Rate ₹/kg</th><th>After-yield ₹/kg</th><th>Cost ₹/kg</th></tr>${r0.map(row).join('')}${foot}</table></div>${hid?`<div class="sub" style="margin-top:6px">${hid} material(s) not used on this day are hidden.</div>`:''}`; };
+    el.innerHTML=`<div class="daybar"><div class="dl">Day</div><button id="gpPrev" ${i>0?'':'disabled'}>‹</button><select id="gpSel">${dates.slice().reverse().map(x=>`<option value="${x}"${x===cur?' selected':''}>${dfull(x)}</option>`).join('')}</select><button id="gpNext" ${i<dates.length-1?'':'disabled'}>›</button>${i===dates.length-1?'<span class="chip g">Latest</span>':''}</div>
+      <div class="grid g2" style="margin-top:12px">${card('c')}${card('e')}</div>
+      <div class="card" style="margin-top:12px"><h3>Cost build-up · ₹ per kg of fibre</h3>${bar('c')}${bar('e')}
+        <div class="sub" style="margin-top:6px"><span style="color:${C.navy}">■</span> Raw material mix &nbsp; <span style="color:${C.std}">■</span> Yield loss &nbsp; <span style="color:${C.grey}">■</span> Operating cost</div></div>
+      <div class="grid g2" style="margin-top:12px"><div class="card"><h3>Mixing · ${P.c.n}</h3><div class="chd"><canvas id="gpMc"></canvas></div></div><div class="card"><h3>Mixing · ${P.e.n}</h3><div class="chd"><canvas id="gpMe"></canvas></div></div></div>
+      <h2>Material-wise mixing and cost</h2>
+      <div class="seg"><button data-p="c" class="${pl==='c'?'on':''}">${P.c.n}</button><button data-p="e" class="${pl==='e'?'on':''}">${P.e.n}</button></div>
+      <div class="card">${tbl()}<div class="sub" style="margin-top:8px">Source: Daily Mixing GP Sheet, tab of ${dfull(cur)}, up to the Cost row. After-yield rate = rate adjusted for yield (washline yield for flakes; fibre yield for the total). Operating cost as entered in the sheet.</div></div>
+      ${DY.length>1?`<h2>Cost per kg · day-wise</h2><div class="card"><div class="chd t"><canvas id="gpTr"></canvas></div></div>`:'<div class="note">Day-wise trend appears here from the second day of data.</div>'}`;
+    // mixing donuts (grouped)
+    ['c','e'].forEach(k=>{
+      const g={}; ln.filter(r=>r.grp!=='flaketot'&&r.grp!=='total'&&r[k+'Qty']>0).forEach(r=>{ const c=cat(r); g[c]=(g[c]||0)+r[k+'Pct']; });
+      const keys=Object.keys(g).sort((a,b)=>g[b]-g[a]);
+      const ch=mk('gpM'+k,{type:'doughnut',data:{labels:keys,datasets:[{data:keys.map(x=>+(g[x]*100).toFixed(2)),backgroundColor:PAL,borderWidth:0}]},
+        options:{cutout:'58%',plugins:{legend:{position:'right',labels:{boxWidth:10,font:{size:11}}},tooltip:{callbacks:{label:c=>' '+c.label+': '+c.parsed.toFixed(1)+'%'}}}}}); if(ch) gch.push(ch); });
+    if(DY.length>1){ const ch=mk('gpTr',{type:'line',data:{labels:dates.map(dlabel),datasets:[{label:P.c.n,data:DY.map(x=>x.cCost),borderColor:C.bo,backgroundColor:C.bo,tension:.25},{label:P.e.n,data:DY.map(x=>x.eCost),borderColor:C.eco,backgroundColor:C.eco,tension:.25}]},
+        options:{plugins:{legend:{position:'bottom'}},scales:{y:{title:{display:true,text:'₹ / kg'}}}}}); if(ch) gch.push(ch); }
+    $('gpSel').onchange=e=>{ cur=e.target.value; draw(); };
+    $('gpPrev').onclick=()=>{ if(i>0){ cur=dates[i-1]; draw(); } };
+    $('gpNext').onclick=()=>{ if(i<dates.length-1){ cur=dates[i+1]; draw(); } };
+    el.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{ pl=b.dataset.p; draw(); });
+  }
+  draw();
+};
+
 RENDER.densifier = ()=>{
   const dn=D.dens||[], dd=D.densDay||[];
   const T=kg=>kg/1000, sec=k=>dn.filter(r=>r.section===k);
