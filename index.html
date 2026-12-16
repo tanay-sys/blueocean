@@ -357,11 +357,11 @@ function rvRender(){
     +tA+tB+tC+tD;
   document.getElementById('rvSel').onchange=ev=>{RVP=ev.target.value; rvRender();};
 }
-const SCRAP={amt:3097804,from:'2026-12-01',to:'2026-12-15'};
+const SCRAP={bo:3097804, u2:3983185, u2kg:69515, from:'2026-12-01', to:'2026-12-15'};
 function scrapCard(){
-  const l=disp.filter(r=>String(r.date).slice(0,10)>=SCRAP.from&&String(r.date).slice(0,10)<=SCRAP.to), kg=l.reduce((s,r)=>s+(+r.qty||0),0);
-  const per=kg>0?SCRAP.amt/kg:null;
-  return `<div class="card"><h3>Scrap sale per kg of fibre sold</h3><div class="big">${per==null?'–':'₹ '+(per<10?per.toFixed(2):per.toFixed(1))}<small>/kg</small></div><div class="d">Scrap ₹ ${(SCRAP.amt/1e5).toFixed(2)} lakh ÷ fibre dispatch ${Math.round(kg/1000).toLocaleString('en-IN')} t · ${dsh(SCRAP.from)} – ${dsh(SCRAP.to)} · overall (BlueOcean + Eco)</div></div>`;
+  const l=disp.filter(r=>String(r.date).slice(0,10)>=SCRAP.from&&String(r.date).slice(0,10)<=SCRAP.to), kg=l.reduce((s,r)=>s+(+r.qty||0),0), amt=SCRAP.bo+SCRAP.u2;
+  const per=kg>0?amt/kg:null, f=v=>(v/1e5).toFixed(2);
+  return `<div class="card"><h3>Scrap sale per kg of fibre sold</h3><div class="big">${per==null?'–':'₹ '+(per<10?per.toFixed(2):per.toFixed(1))}<small>/kg</small></div><div class="d">Scrap ₹ ${f(amt)} lakh ÷ fibre dispatch ${Math.round(kg/1000).toLocaleString('en-IN')} t · ${dsh(SCRAP.from)} – ${dsh(SCRAP.to)} · overall (BlueOcean + Eco fibre)</div><div class="d mut">BlueOcean scrap ₹ ${f(SCRAP.bo)} lakh + Unit 2 scrap ₹ ${f(SCRAP.u2)} lakh (${(SCRAP.u2kg/1000).toFixed(1)} t)</div></div>`;
 }
 const dispT=sum(disp,r=>r.qty)/1000, dispV=sum(disp,r=>r.value)/1e5;
 const dispDays=[...new Set(disp.map(r=>r.date))].sort();
@@ -1049,7 +1049,7 @@ RENDER.gp = ()=>{
   }
   function draw(){
     gch.forEach(c=>{ try{c.destroy();}catch(e){} }); gch=[];
-    let h='', posts=[];
+    let h='<div class="grid g2">'+scrapCard()+'</div>', posts=[];
     if(MT){ const s=section(MT,LN.filter(r=>r.date==='MTD'),null,'m'); posts.push(s.after);
       h+=`<h2 style="margin-top:0">Month to date <span style="font-weight:400;text-transform:none;letter-spacing:0" class="mut">· up to ${MT.asOf?dfull(MT.asOf):'–'}</span></h2>${s.html}`; }
     let i=-1;
@@ -1399,7 +1399,7 @@ RENDER.dispatch = ()=>{
     <div class="card"><h3>Cotsyn (BlueOcean)</h3><div class="big">${n0(pl.Cotsyn.t)}<small>t</small></div><div class="d">₹ ${n1(pl.Cotsyn.v)} lakh · avg ₹ ${n1(pl.Cotsyn.v*1e5/(pl.Cotsyn.t*1000))}/kg</div></div>
     <div class="card"><h3>Eco</h3><div class="big">${n0(pl.Eco.t)}<small>t</small></div><div class="d">₹ ${n1(pl.Eco.v)} lakh · avg ₹ ${n1(pl.Eco.v*1e5/(pl.Eco.t*1000))}/kg</div></div>
     <div class="card"><h3>Customer concentration</h3><div class="big">${pct(topShare,0)}<small>top 10</small></div><div class="d">${parties.length} parties · ${byDest.length} destinations</div></div>
-    ${frCard}${cdCard}${scrapCard()}
+    ${frCard}${cdCard}
   </div>
 
   ${xBlock}
@@ -1819,7 +1819,6 @@ RENDER.cost = ()=>{
   el.innerHTML=`
   <div class="daybar"><div class="dl">Month</div><select id="csSel">${months.slice().reverse().map(m=>`<option value="${m}"${m===CSM?' selected':''}>${ms(m)}</option>`).join('')}</select><span class="sub">Store consumption (Capex excluded) + power, divided by production of the same period.</span></div>
   <div class="grid g2">${PL.map(card).join('')}</div>
-  ${CSM===SCRAP.from.slice(0,7)?'<div class="grid g2">'+scrapCard()+'</div>':''}
   <h2>Cost heads</h2>
   <div class="grid g2">${PL.map(tbl).join('')}</div>
   <h2>₹ per kg · month-wise</h2>
