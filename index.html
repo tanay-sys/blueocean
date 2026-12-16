@@ -321,6 +321,48 @@ const lBO=plantAgg(dBO,sBO,[last]), lEC=plantAgg(dEC,sEC,[last]);
 const prodBO=mBO.prod/1000, prodEC=mEC.prod/1000, prodAll=prodBO+prodEC;
 const yBO=mBO.prodC/mBO.ch, yEC=mEC.prodC/mEC.ch;
 const disp = D.dispatch.filter(r=>r.plant==='Eco'||r.plant==='Cotsyn');
+/* Scrap sale (overall, whole company) - month-to-date figure, edit amt/from/to when it is updated */
+const REVIEW={"Cotsyn":{"A":{"Production (Kg)":[2425666.0,2509139.0,2174476.0,2310832.4,2633684.4,2595599.08,2626293.0,2609905.0],"Gross issue value (Rs.)":[24363573.8,17406196.24,10732020.2,22529970.17,22060394.51,12449550.82,17510077.02,12835953.98],"Less: Capex (ERP tag + equipment confirmed as capex)":[13020705.0,6145967.34,0.0,9043976.7,11299140.0,528654.05,2200923.3,1438000.0],"Value excl. capex (Rs.)":[11342868.8,11260228.9,10732020.2,13485993.47,10761254.51,11920896.77,15309153.72,11397953.98],"of which Diesel (Rs.)":[925980.0,930491.65,1108689.48,840815.0,748799.25,923463.0,599647.25,242292.75],"Cost per kg excl. capex (Rs./kg)":[4.68,4.49,4.94,5.84,4.09,4.59,5.83,4.37]},"B":{"Production Spinning":[4824134.47,4993581.07,5003869.89,6187322.5,5046175.82,5628503.8,5744700.58,6308988.38],"Production Wash line - 1":[1273910.25,919976.97,877066.37,1797595.42,1546505.77,1201930.36,1053296.65,1163200.98],"Production Wash line - 2":[884234.95,733215.28,706953.44,1718991.99,1172572.31,1042920.4,972186.78,682320.12],"Production Draw line":[803077.4,657090.6,690391.96,669339.4,831824.36,846973.35,1199601.8,877273.5],"MECHANICAL":[581071.01,1790254.48,458502.65,345560.18,433876.56,355510.41,677708.86,560263.15],"FORKLIFT":[687354.16,535001.03,674883.18,717279.55,730566.43,617979.02,405518.67,66682.07],"Unit-1":[0.0,0.0,0.0,0.0,0.0,494770.0,3563072.03,9459.6],"ELECTRICAL":[903877.01,584350.83,317528.07,138033.87,193208.98,158509.93,212811.12,113973.48],"All other departments":[1385209.55,1046758.63,2002824.63,1911870.55,806524.28,1573799.5,1480257.23,1615792.69]},"C":[{"item":"POLYSTER SUPER WHITE TIO2","uom":"KGS","dept":"Production Spinning","qty":137535.0,"val":19565427.0,"rate":142.26,"m":[2112321.0,5462178.0,2137290.0]},{"item":"MASTER BATCH 9BL","uom":"KGS","dept":"Production Spinning","qty":48742.0,"val":7189648.0,"rate":147.5,"m":[1093934.0,1417195.0,1291050.0]},{"item":"DIESEL","uom":"LTR","dept":"FORKLIFT","qty":64703.08,"val":6320178.38,"rate":97.68,"m":[923463.0,599647.25,242292.75]},{"item":"SPIN FINISH 101 IPFT","uom":"KGS","dept":"Production Spinning","qty":46700.0,"val":5999300.0,"rate":128.46,"m":[855000.0,926250.0,926250.0]},{"item":"CAUSTIC SODA FLAKES","uom":"KGS","dept":"Production Wash line - 1","qty":75850.0,"val":3501850.0,"rate":46.17,"m":[532350.0,464100.0,362450.0]},{"item":"CAPSULE BAG PLAIN","uom":"NOS","dept":"Production Draw line","qty":56412.0,"val":2017210.0,"rate":35.76,"m":[278389.0,218021.0,311250.0]},{"item":"CAPSULE BAG PRINTED","uom":"NOS","dept":"Production Draw line","qty":54662.0,"val":1966410.0,"rate":35.97,"m":[281739.0,219871.0,311250.0]},{"item":"SPIN FINISH 901 IPFT","uom":"KGS","dept":"Production Spinning","qty":10480.0,"val":1918900.0,"rate":183.1,"m":[37800.0,302400.0,340200.0]},{"item":"STRIP ROLL","uom":"KGS","dept":"Production Draw line","qty":22225.0,"val":1804995.0,"rate":81.21,"m":[292450.0,207500.0,203525.0]},{"item":"BOTTLE CUTTER BLADE SIZE : 304X127X19MM MAT.-D3 JUNAGARH (16 PCS PER SET)","uom":"NOS","dept":"Production Wash line - 2","qty":848.0,"val":1802372.16,"rate":2125.44,"m":[304806.67,237919.5,206836.0]},{"item":"FINISH OIL ELEN-SF-101","uom":"KGS","dept":"Production Spinning","qty":13000.0,"val":1664000.0,"rate":128.0,"m":[144384.0,0.0,0.0]},{"item":"BOTTLE CUTTER BLADE BOROTECH SIZE : 298X100X20MM (16 PCS PER SET)","uom":"NOS","dept":"Production Wash line - 1","qty":980.0,"val":1434368.39,"rate":1463.64,"m":[210250.0,216834.19,187284.2]},{"item":"CPF FILTER BIG LENGTH 1188MM 60 MICRON SS 304 4 ply ( 20meshX40meshX60micronX20mesh) DTW","uom":"NOS","dept":"Production Spinning","qty":849.0,"val":1432515.0,"rate":1687.3,"m":[208200.0,249840.0,249840.0]},{"item":"BOTTLE CUTTER BLADE SIZE : 610X127X19MM  MAT.-D3 JUNAGARH (6 PCS PER SET)","uom":"NOS","dept":"Production Wash line - 2","qty":318.0,"val":1331236.82,"rate":4186.28,"m":[224100.0,174300.0,149400.0]},{"item":"ALUM FERRIC","uom":"KGS","dept":"ETP","qty":78280.0,"val":1308504.89,"rate":16.72,"m":[179787.42,172075.99,160359.82]}],"D":[{"item":"LONGI LES -200 EDDY CURRENT SEPERATOR","uom":"NOS","val":null},{"item":"PP WASHLINE MACHINE","uom":"LOT","val":null},{"item":"MASCOT PET WASHILINE 4 MT/HR (WL-3) MACHINES LOT","uom":"LOT","val":null},{"item":"SLOT CHAIN CONVEYOUR (COMPLETE SET WITH MOTOR GEARBOX WITH STRUCTURE)","uom":"SET","val":null},{"item":"MASCOT BOTTLE RING FLAKES CONVEYING SYSTEM 3 MT/HR-MACHINES LOT","uom":"LOT","val":null},{"item":"SLOT CHAIN CONVEYOUR OLD CHAIN CHANGE","uom":"SET","val":null},{"item":"STEP DRYER WITHOUT MOTOR (55KW) (1 FOR B2B WITHOUT PARTITION AND)","uom":"SET","val":null},{"item":"SPIN DRYER BODY SS 304 ROTOR WITH STAND (COMPLETE SET)","uom":"NOS","val":null}]},"Eco":{"A":{"Production (Kg)":[2277153.0,1534488.0,2103365.0,1819705.8,2218888.5,2226221.0,2400548.1,2270493.3],"Gross issue value (Rs.)":[19172560.96,17265813.13,19391784.54,17157432.0,18936901.19,21256269.47,16843130.67,20479064.8],"Less: Capex (ERP tag + equipment confirmed as capex)":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"Value excl. capex (Rs.)":[19172560.96,17265813.13,19391784.54,17157432.0,18936901.19,21256269.47,16843130.67,20479064.8],"of which Diesel (Rs.)":[127631.74,260268.22,355554.28,204076.5,129340.8,220338.4,149837.5,10673.25],"Cost per kg excl. capex (Rs./kg)":[8.42,11.25,9.22,9.43,8.53,9.55,7.02,9.02]},"B":{"SPINNING":[17417210.29,14280115.87,17582145.7,15339058.07,17385741.2,19771771.47,15266028.2,18591823.52],"DRAWLINE":[630940.5,493836.32,614328.34,730134.5,840219.12,688435.3,1029728.61,913873.82],"UNIT-03":[246461.41,1084593.73,106680.51,37724.47,59521.1,166019.0,118316.87,126406.81],"MECHANICAL":[194315.2,361478.56,259366.97,103297.36,218772.37,338992.55,167455.69,229912.25],"BOILER":[427922.32,711967.2,7193.65,198746.66,229209.83,72659.99,59661.62,147099.51],"ELECTRICAL":[169570.22,262562.61,604076.09,162134.37,87201.4,136639.3,55670.6,366963.77],"CIVIL":[0.0,0.0,134466.0,475914.0,6311.44,0.0,0.0,0.0],"FORKLIFT":[68154.8,54953.6,75437.0,88823.0,84901.12,67448.0,46420.75,52035.5],"All other departments":[17986.22,16305.24,8090.28,21599.58,25023.6,14303.86,99848.33,50949.62]},"C":[{"item":"MASTER BATCH BLACK","uom":"KGS","dept":"SPINNING","qty":642171.0,"val":59253691.38,"rate":92.27,"m":[1588862.38,601282.5,7293381.0]},{"item":"MASTER BATCH  BLACK HIGH GRADE","uom":"KGS","dept":"SPINNING","qty":429545.0,"val":43599225.0,"rate":101.5,"m":[15049931.0,9079900.0,5968830.0]},{"item":"MASTER BATCH  BLACK","uom":"KGS","dept":"SPINNING","qty":52000.0,"val":5252000.0,"rate":101.0,"m":[0.0,0.0,0.0]},{"item":"SPIN FINISH OIL IPFT  101 (0.30%)","uom":"KGS","dept":"SPINNING","qty":39900.0,"val":5140830.0,"rate":128.84,"m":[308750.0,878750.0,950000.0]},{"item":"MASTER BATCH BLACK 950 GX","uom":"KGS","dept":"SPINNING","qty":50010.0,"val":4900980.0,"rate":98.0,"m":[0.0,2487142.0,2413838.0]},{"item":"CPF CANDLE FILTER SMALL (950MM) 60 MICRON DTW IND 4 PLY  (20MESHX40MESHX60MICRONX20MESH)","uom":"NOS","dept":"SPINNING","qty":2869.0,"val":4191065.0,"rate":1460.81,"m":[459040.0,631805.0,459040.0]},{"item":"CPF FILTER BIG (60*1188/1150 60 MICRO DTW 1180 MM IND 4 PLY (20MESHX40MESHX60MICRONX20MESH)","uom":"NOS","dept":"SPINNING","qty":1340.0,"val":2239850.0,"rate":1671.53,"m":[234225.0,281070.0,234225.0]},{"item":"SPIN FINISH OIL IPFT -901 (0.10%)","uom":"KGS","dept":"SPINNING","qty":11740.0,"val":2053730.65,"rate":174.93,"m":[280800.0,284007.45,353403.19]},{"item":"STRIP ROLL 25 KG","uom":"ROL","dept":"DRAWLINE","qty":22200.0,"val":1804087.5,"rate":81.27,"m":[109375.0,298000.0,280625.0]},{"item":"CAPSULE BAG PLAIN","uom":"NOS","dept":"DRAWLINE","qty":47400.0,"val":1725000.0,"rate":36.39,"m":[240500.0,270300.0,249000.0]},{"item":"FINISH OIL ELEN-SF-101","uom":"KGS","dept":"SPINNING","qty":13000.0,"val":1664000.0,"rate":128.0,"m":[537600.0,25600.0,0.0]},{"item":"CAPSULE BAG PRINTED","uom":"NOS","dept":"DRAWLINE","qty":42200.0,"val":1536200.0,"rate":36.4,"m":[207200.0,251800.0,228250.0]},{"item":"MASTER BATCH BLUE","uom":"KGS","dept":"SPINNING","qty":8986.0,"val":1534701.0,"rate":170.79,"m":[256302.0,165714.0,243000.0]},{"item":"DIESEL HSD","uom":"LTR","dept":"ELECTRICAL","qty":14935.0,"val":1457720.69,"rate":97.6,"m":[220338.4,149837.5,10673.25]},{"item":"BLADE FIBRE/TUNGSTON CARBIDE BLADE PSF","uom":"NOS","dept":"DRAWLINE","qty":392.0,"val":749920.0,"rate":1913.06,"m":[123200.0,198000.0,145200.0]}],"D":[{"item":"No capex tagged in this register.","uom":null,"val":null}]},"Unit2":{"A":{"Production (Kg)":[null,null,null,null,null,null,null,205096.0],"Gross issue value (Rs.)":[77183.78,6264.6,2532711.26,93322.57,8857140.75,23727334.14,21258855.56,6606166.52],"Less: Capex (ERP tag + equipment confirmed as capex)":[0.0,0.0,2501000.0,0.0,4636648.8,21215303.54,20695255.7,3376920.63],"Value excl. capex (Rs.)":[77183.78,6264.6,31711.26,93322.57,4220491.95,2512030.61,563599.86,3229245.89],"of which Diesel (Rs.)":[11040.0,5640.6,20951.4,23952.0,14968.5,18057.8,6982.5,31920.0],"Cost per kg excl. capex (Rs./kg)":[null,null,null,null,null,null,null,15.75]},"B":{"Civil":[0.0,0.0,0.0,0.0,3119752.93,0.0,1530.0,10206.0],"ELECTRICAL":[1075.62,0.0,90.0,0.0,442868.14,792772.1,15281.8,731990.0],"ETP":[0.0,0.0,6996.0,0.0,394828.0,983790.5,7271.34,132350.78],"PRODUCTION":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,1058760.5],"BOILER":[0.0,0.0,0.0,0.0,168988.31,321151.28,12431.25,366775.15],"MAINTENANCE":[40265.44,0.0,617.7,61302.0,124.0,286992.18,9354.0,210922.99],"Unit-2":[0.0,0.0,0.0,0.0,0.0,1778.0,380271.95,186454.62],"QUALITY":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,343070.0],"All other departments":[35842.72,6264.6,24007.56,32020.57,93930.57,125546.55,137459.52,188715.85]},"C":[{"item":"SHEET PROFILE SHEET/SHED SHEET","uom":"KGS","dept":"Civil","qty":18800.0,"val":1584840.0,"rate":84.3,"m":[0.0,0.0,0.0]},{"item":"CABLE ALUMINIUM CABLE 3.5 C X 300 SQMM ARMOURED","uom":"MTR","dept":"ELECTRICAL","qty":500.0,"val":685000.0,"rate":1370.0,"m":[0.0,0.0,685000.0]},{"item":"MS CHEQUERED PLATE 6MMX1.2","uom":"KGS","dept":"Civil","qty":5550.0,"val":354800.0,"rate":63.93,"m":[0.0,0.0,129960.0]},{"item":"Master batch P. Green","uom":"KGS","dept":"PRODUCTION","qty":2000.0,"val":350000.0,"rate":175.0,"m":[0.0,0.0,350000.0]},{"item":"RAFFIA BAG","uom":"NOS","dept":"PRODUCTION","qty":21325.0,"val":340375.0,"rate":15.96,"m":[225.0,0.0,340150.0]},{"item":"FILTER PRESS 24 TO 30 PLATE","uom":"NOS","dept":"ETP","qty":1.0,"val":323750.0,"rate":323750.0,"m":[323750.0,0.0,0.0]},{"item":"MS CHANNEL 150X75","uom":"KGS","dept":"Civil","qty":5550.0,"val":269730.0,"rate":48.6,"m":[0.0,0.0,0.0]},{"item":"TRANSPARENT SHEET","uom":"SQF","dept":"Civil","qty":3400.0,"val":244800.0,"rate":72.0,"m":[0.0,0.0,0.0]},{"item":"CABLE COPPER CABLE 4C X 1.5 SQMM ARMOURED","uom":"MTR","dept":"ELECTRICAL","qty":1500.0,"val":184485.0,"rate":122.99,"m":[0.0,0.0,0.0]},{"item":"ACTIVATED CARBON FILTER 15MTR3/HR","uom":"NOS","dept":"ETP","qty":1.0,"val":166500.0,"rate":166500.0,"m":[166500.0,0.0,0.0]},{"item":"CAUSTIC SODA FLAKES","uom":"KGS","dept":"Unit-2","qty":3600.0,"val":165350.0,"rate":45.93,"m":[0.0,22750.0,142600.0]},{"item":"PE WAX G-110","uom":"KGS","dept":"PRODUCTION","qty":1000.0,"val":161000.0,"rate":161.0,"m":[0.0,0.0,161000.0]},{"item":"ALUM FERRIC","uom":"KGS","dept":"Unit-2","qty":9220.0,"val":160512.28,"rate":17.41,"m":[0.0,90354.3,63161.98]},{"item":"MS ANGLE 50X5MM","uom":"KGS","dept":"Civil","qty":3115.0,"val":151578.5,"rate":48.66,"m":[0.0,0.0,0.0]},{"item":"Water softener-1 set  Resin qty -350 Liter  Resin Type -T42Na  Regeneration time -24 hour  OBR - 98 M3  Hardness - 200ppm Tds -350ppm  Tss - 5ppm max  Material - MS with inside epoxy paint  Flow - 3m3/hr Salt qty -30 to 35 kg","uom":"LOT","dept":"BOILER","qty":1.0,"val":145350.0,"rate":145350.0,"m":[145350.0,0.0,0.0]}],"D":[{"item":"LAUFFER VISION POLYMER PLUS COLOR SHORTER MACHINE WITH NECESSARY ACCESSORIES  FOR PP PE","uom":"LOT","val":null},{"item":"2-GMS-105-I with Forced Feeder for PP/HDPE  Extruder with complete lot upto Silo . Remarks:500 Kg/hr","uom":"LOT","val":null},{"item":"LAUFFER VISION PLASTIC COLOR SHORTER MACHINE WITH NECESSARY ACCESSORIES","uom":"LOT","val":null},{"item":"1000 Kg/hr PP&HDPE Washline Complete Lot","uom":"LOT","val":null},{"item":"PET-BOTTLE CUTTING MACHINE 39\"","uom":"NOS","val":null},{"item":"PCC PANEL WITH HYBRID APFCR PANEL 50+550 KVAR","uom":"NOS","val":null},{"item":"MASCOT PET WASHILINE 4 MT/HR (WL-3) MACHINES LOT","uom":"LOT","val":null},{"item":"SCREW AIR COMPRESSURE CFM=266-768 BAR PRESSURE=7-10 BAR MODEL-RM110n-A (VARIABLE SPEED)","uom":"NOS","val":null}]}};
+let RVP='Cotsyn';
+function rvRender(){
+  const box=document.getElementById('rvBox'); if(!box) return;
+  const o=REVIEW[RVP], M=['Apr','May','Jun','Jul','Aug','Sep','Oct','Nov'], nm={Cotsyn:'BlueOcean (Cotsyn)',Eco:'Eco',Unit2:'Unit 2'};
+  const e=t=>String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+  const A=k=>{const f=Object.keys(o.A).find(x=>x.startsWith(k)); return f?o.A[f]:[]};
+  const pr=A('Production'), gi=A('Gross'), cx=A('Less: Capex'), vx=A('Value excl'), dz=A('of which Diesel');
+  const z=v=>v==null?0:v, tot=a=>a.reduce((s,x)=>s+z(x),0), L=v=>v==null?'–':(v/1e5).toFixed(2);
+  const kg=(v,p)=>p>0&&v!=null?(v/p).toFixed(2):'–';
+  const tP=tot(pr), tV=tot(vx), pv=a=>a.reduce((q,x,i)=>q+(pr[i]>0?z(x):0),0);
+  const hd='<tr><th class="l">₹ lakh</th>'+M.map(m=>'<th>'+m+'</th>').join('')+'<th>Total</th></tr>';
+  const row=(lab,a,cls)=>'<tr'+(cls?' class="'+cls+'"':'')+'><td class="l">'+lab+'</td>'+a.map(x=>'<td>'+L(x)+'</td>').join('')+'<td><b>'+L(tot(a))+'</b></td></tr>';
+  const kgRow='<tr class="tot"><td class="l">Cost ₹/kg (excl. capex)</td>'+vx.map((v,i)=>'<td>'+kg(v,pr[i])+'</td>').join('')+'<td><b>'+kg(pv(vx),tP)+'</b></td></tr>';
+  const tA='<div class="card"><h3>'+nm[RVP]+' · month-wise · Apr–Nov 2026</h3><div style="overflow-x:auto"><table>'+hd
+    +'<tr><td class="l">Production (t)</td>'+pr.map(x=>'<td>'+(x?Math.round(x/1000).toLocaleString('en-IN'):'–')+'</td>').join('')+'<td><b>'+(tP?Math.round(tP/1000).toLocaleString('en-IN'):'–')+'</b></td></tr>'
+    +row('Gross issue value',gi)+row('Less: Capex',cx)+row('Value excl. capex',vx,'tot')+row('of which Diesel',dz)+kgRow+'</table></div>'
+    +(RVP==='Unit2'?'<div class="sub">Unit 2 production is available for Nov only, so ₹/kg is shown for Nov only.</div>':'')+'</div>';
+  const dk=Object.keys(o.B).filter(k=>tot(o.B[k])>0).sort((a,b)=>tot(o.B[b])-tot(o.B[a]));
+  const tB='<div class="card"><h3>Department-wise · excl. capex</h3><div style="overflow-x:auto"><table><tr><th class="l">₹ lakh</th>'+M.map(m=>'<th>'+m+'</th>').join('')+'<th>8M</th><th>Share</th><th>Nov ₹/kg</th></tr>'
+    +dk.map(k=>{const a=o.B[k],t=tot(a);return '<tr><td class="l">'+e(k)+'</td>'+a.map(x=>'<td>'+L(x)+'</td>').join('')+'<td><b>'+L(t)+'</b></td><td>'+(tV>0?(t/tV*100).toFixed(0)+'%':'–')+'</td><td>'+kg(a[7],pr[7])+'</td></tr>'}).join('')+'</table></div></div>';
+  const items=o.C.filter(x=>x.val>0);
+  const tC=items.length?'<div class="card"><h3>Top items by value (Apr–Nov)</h3><div style="overflow-x:auto"><table><tr><th class="l">Item</th><th class="l">Dept</th><th>UOM</th><th>Qty</th><th>Value ₹ L</th><th>Avg rate</th><th>Sep</th><th>Oct</th><th>Nov</th><th>Nov ₹/kg</th><th>Nov vs Sep–Oct</th></tr>'
+    +items.map(x=>{const m=x.m.map(z),av=(m[0]+m[1])/2,ch=av>0?m[2]/av-1:null;
+      return '<tr><td class="l">'+e(x.item)+'</td><td class="l">'+e(x.dept)+'</td><td>'+e(x.uom)+'</td><td>'+Math.round(z(x.qty)).toLocaleString('en-IN')+'</td><td><b>'+L(x.val)+'</b></td><td>'+z(x.rate).toFixed(1)+'</td><td>'+L(m[0])+'</td><td>'+L(m[1])+'</td><td>'+L(m[2])+'</td><td>'+kg(m[2],pr[7])+'</td><td>'+(ch==null||Math.abs(ch)<.03?'<span class="mut">≈ same</span>':'<span class="'+(ch>0?'bad':'good')+'">'+(ch>0?'▲ ':'▼ ')+Math.abs(ch*100).toFixed(0)+'%</span>')+'</td></tr>'}).join('')
+    +'</table></div><div class="sub">Sep, Oct, Nov columns are ₹ lakh. Change compares Nov with the average of Sep and Oct.</div></div>':'';
+  const cap=o.D.filter(x=>x.val>0), cT=tot(cx);
+  const tD='<div class="grid g2"><div class="card"><h3>Capex (kept out of cost/kg)</h3><div class="big">'+(cT>0?'₹ '+(cT/1e7).toFixed(2):'–')+'<small>'+(cT>0?'Cr':'')+'</small></div>'
+    +(cap.length?'<div style="overflow-x:auto"><table><tr><th class="l">Item</th><th>UOM</th><th>₹ lakh</th></tr>'+cap.map(x=>'<tr><td class="l">'+e(x.item)+'</td><td>'+e(x.uom)+'</td><td>'+L(x.val)+'</td></tr>').join('')+'</table></div>':'<div class="d">No capex items for this plant.</div>')+'</div>'
+    +'<div class="card"><h3>Diesel (exact)</h3><div class="big">₹ '+L(tot(dz))+'<small>lakh</small></div><div class="d">8M total'+(tP>0?' · ₹ '+kg(pv(dz),tP)+'/kg':'')+'</div><div class="d mut">'+dz.map((x,i)=>M[i]+' '+L(x)).join(' · ')+'</div></div></div>';
+  box.innerHTML='<h2>Store consumption review · Apr–Nov 2026 <span style="font-weight:400;text-transform:none;letter-spacing:0" class="mut">· from the management review file (fixed data)</span></h2>'
+    +'<div class="daybar"><div class="dl">Plant</div><select id="rvSel">'+Object.keys(nm).map(k=>'<option value="'+k+'"'+(k===RVP?' selected':'')+'>'+nm[k]+'</option>').join('')+'</select></div>'
+    +tA+tB+tC+tD;
+  document.getElementById('rvSel').onchange=ev=>{RVP=ev.target.value; rvRender();};
+}
+const SCRAP={amt:3097804,from:'2026-12-01',to:'2026-12-15'};
+function scrapCard(){
+  const l=disp.filter(r=>String(r.date).slice(0,10)>=SCRAP.from&&String(r.date).slice(0,10)<=SCRAP.to), kg=l.reduce((s,r)=>s+(+r.qty||0),0);
+  const per=kg>0?SCRAP.amt/kg:null;
+  return `<div class="card"><h3>Scrap sale per kg of fibre sold</h3><div class="big">${per==null?'–':'₹ '+(per<10?per.toFixed(2):per.toFixed(1))}<small>/kg</small></div><div class="d">Scrap ₹ ${(SCRAP.amt/1e5).toFixed(2)} lakh ÷ fibre dispatch ${Math.round(kg/1000).toLocaleString('en-IN')} t · ${dsh(SCRAP.from)} – ${dsh(SCRAP.to)} · overall (BlueOcean + Eco)</div></div>`;
+}
 const dispT=sum(disp,r=>r.qty)/1000, dispV=sum(disp,r=>r.value)/1e5;
 const dispDays=[...new Set(disp.map(r=>r.date))].sort();
 const dsh=s=>{const d=new Date(s+'T00:00:00');return d.getDate()+' '+d.toLocaleString('en',{month:'short'})};
@@ -948,8 +990,9 @@ RENDER.stock = ()=>{
 /* ---------- GP: daily raw-material mixing and cost per kg (source: DAILY MIXING GP SHEET) ---------- */
 RENDER.gp = ()=>{
   const sx=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;');
-  const el=$('s-gp'), DY=(D.gpDays||[]).slice().sort((a,b)=>a.date<b.date?-1:1), LN=D.gpLines||[];
-  if(!DY.length){ el.innerHTML='<div class="card">GP data is not available yet. It appears here once a day of the Daily Mixing GP Sheet has been read (press ↻ to refresh).</div>'; return; }
+  const ALL=(D.gpDays||[]).slice().sort((a,b)=>a.date<b.date?-1:1), LN=D.gpLines||[];
+  const MT=ALL.find(x=>x.date==='MTD'), DY=ALL.filter(x=>x.date!=='MTD'), el=$('s-gp');
+  if(!DY.length&&!MT){ el.innerHTML='<div class="card">GP data is not available yet. It appears here once the Daily and MTD tabs of the Daily Mixing GP Sheet have been read (press ↻ to refresh).</div>'; return; }
   const dates=DY.map(d=>d.date); let cur=dates[dates.length-1], pl='c', gch=[];
   const P={c:{n:'BlueOcean (Cotsyn)',s:'off-white',col:C.bo},e:{n:'Eco',s:'black',col:C.eco}};
   const cat=r=>{ const t=String(r.item).toLowerCase();
@@ -958,21 +1001,20 @@ RENDER.gp = ()=>{
     if(/pop|poy|dty/.test(t)) return 'Popcorn / POY / DTY';
     if(/lump|decsif|strip/.test(t)) return 'Lump / strip / densifier';
     return 'Master batch & zipper'; };
+  const side=(r,k)=>!r.pl||r.pl===k;
   const dlt=(v,p)=>{ if(p==null||!isFinite(p)||!p) return ''; const x=v-p; if(Math.abs(x)<0.005) return '<span class="mut">same as previous day</span>'; return '<span class="'+(x>0?'bad':'good')+'">'+(x>0?'▲ ':'▼ ')+n2(Math.abs(x))+'</span> <span class="mut">vs previous day</span>'; };
   function build(d,k,pv){
     const raw=d[k+'Raw'], adj=d[k+'Adj'], op=d[k+'Opex'], tot=d[k+'Cost'];
     return {raw, loss:Math.max(0,adj-raw), op, tot, yld:adj>0?raw/adj:null, pv:pv?pv[k+'Cost']:null};
   }
-  function draw(){
-    gch.forEach(c=>{ try{c.destroy();}catch(e){} }); gch=[];
-    const d=DY.find(x=>x.date===cur), i=dates.indexOf(cur), pv=i>0?DY[i-1]:null;
-    const ln=LN.filter(r=>r.date===cur);
+  /* one block: cost cards, build-up bars, mixing donuts, material table. tag = 'm' (month to date) or 'd' (day) */
+  function section(d,ln,pv,tag){
     const B={c:build(d,'c',pv), e:build(d,'e',pv)};
     const mx=Math.max(B.c.tot,B.e.tot,1);
-    const flakeShare=k=>{ const r=ln.find(x=>x.grp==='flaketot'); return r?r[k+'Pct']:0; };
+    const flakeShare=k=>{ const r=ln.find(x=>x.grp==='flaketot'&&side(x,k)); return r?r[k+'Pct']:0; };
     const card=k=>{ const b=B[k], q=d[k+'Qty']; return `<div class="card"><h3>${P[k].n} · ${P[k].s}</h3>
       <div class="big">₹ ${n2(b.tot)}<small>cost per kg of fibre</small></div>
-      <div class="d" style="margin:2px 0 8px">${dlt(b.tot,b.pv)}</div>
+      <div class="d" style="margin:2px 0 8px">${pv?dlt(b.tot,b.pv):''}</div>
       <table><tr><td class="l">Raw material mix cost</td><td>₹ ${n2(b.raw)}</td></tr>
       <tr><td class="l">Yield loss (fibre yield ${b.yld==null?'–':pct(b.yld)})</td><td>₹ ${n2(b.loss)}</td></tr>
       <tr><td class="l">Operating cost</td><td>₹ ${n2(b.op)}</td></tr>
@@ -981,35 +1023,50 @@ RENDER.gp = ()=>{
     const seg=(v,col,lab)=>v>0?`<div title="${lab} ₹ ${n2(v)}" style="width:${(v/mx*100).toFixed(2)}%;background:${col};color:#fff;font-size:11px;font-weight:600;display:flex;align-items:center;justify-content:center;overflow:hidden;white-space:nowrap">${v/mx>0.09?n2(v):''}</div>`:'';
     const bar=k=>{ const b=B[k]; return `<div style="display:flex;align-items:center;gap:8px;margin:7px 0"><div style="width:96px;font-size:12px;font-weight:600">${P[k].n.replace(' (Cotsyn)','')}</div><div style="flex:1;display:flex;height:26px;border-radius:6px;overflow:hidden;background:var(--th)">${seg(b.raw,C.navy,'Raw material')}${seg(b.loss,C.std,'Yield loss')}${seg(b.op,C.grey,'Operating')}</div><div style="width:58px;text-align:right;font-weight:700">${n2(b.tot)}</div></div>`; };
     const tbl=()=>{
-      const r0=ln.filter(r=>r[pl+'Qty']>0||r.grp==='flaketot'||r.grp==='total');
-      const hid=ln.filter(r=>r.grp!=='flaketot'&&r.grp!=='total'&&!(r[pl+'Qty']>0)).length;
-      const row=r=>{ const tot=r.grp==='flaketot'||r.grp==='total', q=r[pl+'Qty'], m=r[pl+'Pct'], rt=r[pl+'Rate'], aj=r[pl+'Adj'], cs=r[pl+'Cost'];
+      const mine=ln.filter(r=>side(r,pl)), isT=r=>r.grp==='flaketot'||r.grp==='total';
+      const r0=mine.filter(r=>isT(r)||r[pl+'Qty']>0);
+      const hid=mine.filter(r=>!isT(r)&&!(r[pl+'Qty']>0)).length;
+      const row=r=>{ const tot=isT(r), q=r[pl+'Qty'], m=r[pl+'Pct'], rt=r[pl+'Rate'], aj=r[pl+'Adj'], cs=r[pl+'Cost'];
         const dash=v=>(v&&isFinite(v))?n2(v):'–';
         return `<tr${tot?' class="tot"':''}><td class="l">${sx(r.item)}</td><td>${n0(q)}</td><td>${pct(m,2)}</td><td>${tot?'':dash(rt)}</td><td>${tot?'':dash(aj)}</td><td>${r.grp==='total'?n2(d[pl+'Raw']):dash(cs)}</td></tr>`; };
       const foot=`<tr class="tot"><td class="l">Cost after yield</td><td></td><td></td><td></td><td></td><td>${n2(d[pl+'Adj'])}</td></tr>
         <tr class="tot"><td class="l">Operating cost</td><td></td><td></td><td></td><td></td><td>${n2(d[pl+'Opex'])}</td></tr>
         <tr class="tot"><td class="l">Total cost ₹/kg</td><td></td><td></td><td></td><td></td><td>${n2(d[pl+'Cost'])}</td></tr>`;
-      return `<div class="scroll vs" style="max-height:620px"><table><tr><th class="l">Material</th><th>Qty kg</th><th>Mix %</th><th>Rate ₹/kg</th><th>After-yield ₹/kg</th><th>Cost ₹/kg</th></tr>${r0.map(row).join('')}${foot}</table></div>${hid?`<div class="sub" style="margin-top:6px">${hid} material(s) not used on this day are hidden.</div>`:''}`; };
-    el.innerHTML=`<div class="daybar"><div class="dl">Day</div><button id="gpPrev" ${i>0?'':'disabled'}>‹</button><select id="gpSel">${dates.slice().reverse().map(x=>`<option value="${x}"${x===cur?' selected':''}>${dfull(x)}</option>`).join('')}</select><button id="gpNext" ${i<dates.length-1?'':'disabled'}>›</button>${i===dates.length-1?'<span class="chip g">Latest</span>':''}</div>
-      <div class="grid g2" style="margin-top:12px">${card('c')}${card('e')}</div>
+      return `<div class="scroll vs" style="max-height:620px"><table><tr><th class="l">Material</th><th>Qty kg</th><th>Mix %</th><th>Rate ₹/kg</th><th>After-yield ₹/kg</th><th>Cost ₹/kg</th></tr>${r0.map(row).join('')}${foot}</table></div>${hid?`<div class="sub" style="margin-top:6px">${hid} material(s) not used are hidden.</div>`:''}`; };
+    const html=`<div class="grid g2" style="margin-top:12px">${card('c')}${card('e')}</div>
       <div class="card" style="margin-top:12px"><h3>Cost build-up · ₹ per kg of fibre</h3>${bar('c')}${bar('e')}
         <div class="sub" style="margin-top:6px"><span style="color:${C.navy}">■</span> Raw material mix &nbsp; <span style="color:${C.std}">■</span> Yield loss &nbsp; <span style="color:${C.grey}">■</span> Operating cost</div></div>
-      <div class="grid g2" style="margin-top:12px"><div class="card"><h3>Mixing · ${P.c.n}</h3><div class="chd"><canvas id="gpMc"></canvas></div></div><div class="card"><h3>Mixing · ${P.e.n}</h3><div class="chd"><canvas id="gpMe"></canvas></div></div></div>
-      <h2>Material-wise mixing and cost</h2>
+      <div class="grid g2" style="margin-top:12px"><div class="card"><h3>Mixing · ${P.c.n}</h3><div class="chd"><canvas id="gpMc${tag}"></canvas></div></div><div class="card"><h3>Mixing · ${P.e.n}</h3><div class="chd"><canvas id="gpMe${tag}"></canvas></div></div></div>
+      <h3 class="dsh" style="margin-top:14px">Material-wise mixing and cost</h3>
       <div class="seg"><button data-p="c" class="${pl==='c'?'on':''}">${P.c.n}</button><button data-p="e" class="${pl==='e'?'on':''}">${P.e.n}</button></div>
-      <div class="card">${tbl()}<div class="sub" style="margin-top:8px">Source: Daily Mixing GP Sheet, tab of ${dfull(cur)}, up to the Cost row. After-yield rate = rate adjusted for yield (washline yield for flakes; fibre yield for the total). Operating cost as entered in the sheet.</div></div>
-      ${DY.length>1?`<h2>Cost per kg · day-wise</h2><div class="card"><div class="chd t"><canvas id="gpTr"></canvas></div></div>`:'<div class="note">Day-wise trend appears here from the second day of data.</div>'}`;
-    // mixing donuts (grouped)
-    ['c','e'].forEach(k=>{
-      const g={}; ln.filter(r=>r.grp!=='flaketot'&&r.grp!=='total'&&r[k+'Qty']>0).forEach(r=>{ const c=cat(r); g[c]=(g[c]||0)+r[k+'Pct']; });
+      <div class="card">${tbl()}<div class="sub" style="margin-top:8px">Source: Daily Mixing GP Sheet, up to the Cost row. After-yield rate = rate adjusted for yield (washline yield for flakes; fibre yield for the total). Operating cost as entered in the sheet.</div></div>`;
+    const after=()=>['c','e'].forEach(k=>{
+      const g={}; ln.filter(r=>side(r,k)&&r.grp!=='flaketot'&&r.grp!=='total'&&r[k+'Qty']>0).forEach(r=>{ const c=cat(r); g[c]=(g[c]||0)+r[k+'Pct']; });
       const keys=Object.keys(g).sort((a,b)=>g[b]-g[a]);
-      const ch=mk('gpM'+k,{type:'doughnut',data:{labels:keys,datasets:[{data:keys.map(x=>+(g[x]*100).toFixed(2)),backgroundColor:PAL,borderWidth:0}]},
+      const ch=mk('gpM'+k+tag,{type:'doughnut',data:{labels:keys,datasets:[{data:keys.map(x=>+(g[x]*100).toFixed(2)),backgroundColor:PAL,borderWidth:0}]},
         options:{cutout:'58%',plugins:{legend:{position:'right',labels:{boxWidth:10,font:{size:11}}},tooltip:{callbacks:{label:c=>' '+c.label+': '+c.parsed.toFixed(1)+'%'}}}}}); if(ch) gch.push(ch); });
+    return {html, after};
+  }
+  function draw(){
+    gch.forEach(c=>{ try{c.destroy();}catch(e){} }); gch=[];
+    let h='', posts=[];
+    if(MT){ const s=section(MT,LN.filter(r=>r.date==='MTD'),null,'m'); posts.push(s.after);
+      h+=`<h2 style="margin-top:0">Month to date <span style="font-weight:400;text-transform:none;letter-spacing:0" class="mut">· up to ${MT.asOf?dfull(MT.asOf):'–'}</span></h2>${s.html}`; }
+    let i=-1;
+    if(DY.length){
+      const d=DY.find(x=>x.date===cur); i=dates.indexOf(cur); const pv=i>0?DY[i-1]:null;
+      const s=section(d,LN.filter(r=>r.date===cur),pv,'d'); posts.push(s.after);
+      h+=`<h2>Day mixing</h2><div class="daybar"><div class="dl">Day</div><button id="gpPrev" ${i>0?'':'disabled'}>‹</button><select id="gpSel">${dates.slice().reverse().map(x=>`<option value="${x}"${x===cur?' selected':''}>${dfull(x)}</option>`).join('')}</select><button id="gpNext" ${i<dates.length-1?'':'disabled'}>›</button>${i===dates.length-1?'<span class="chip g">Latest</span>':''}</div>${s.html}
+      ${DY.length>1?`<h2>Cost per kg · day-wise</h2><div class="card"><div class="chd t"><canvas id="gpTr"></canvas></div></div>`:'<div class="note">Day-wise trend appears here from the second day of data.</div>'}`; }
+    el.innerHTML=h;
+    posts.forEach(f=>f());
     if(DY.length>1){ const ch=mk('gpTr',{type:'line',data:{labels:dates.map(dlabel),datasets:[{label:P.c.n,data:DY.map(x=>x.cCost),borderColor:C.bo,backgroundColor:C.bo,tension:.25},{label:P.e.n,data:DY.map(x=>x.eCost),borderColor:C.eco,backgroundColor:C.eco,tension:.25}]},
         options:{plugins:{legend:{position:'bottom'}},scales:{y:{title:{display:true,text:'₹ / kg'}}}}}); if(ch) gch.push(ch); }
-    $('gpSel').onchange=e=>{ cur=e.target.value; draw(); };
-    $('gpPrev').onclick=()=>{ if(i>0){ cur=dates[i-1]; draw(); } };
-    $('gpNext').onclick=()=>{ if(i<dates.length-1){ cur=dates[i+1]; draw(); } };
+    if(DY.length){
+      $('gpSel').onchange=e=>{ cur=e.target.value; draw(); };
+      $('gpPrev').onclick=()=>{ if(i>0){ cur=dates[i-1]; draw(); } };
+      $('gpNext').onclick=()=>{ if(i<dates.length-1){ cur=dates[i+1]; draw(); } };
+    }
     el.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{ pl=b.dataset.p; draw(); });
   }
   draw();
@@ -1342,7 +1399,7 @@ RENDER.dispatch = ()=>{
     <div class="card"><h3>Cotsyn (BlueOcean)</h3><div class="big">${n0(pl.Cotsyn.t)}<small>t</small></div><div class="d">₹ ${n1(pl.Cotsyn.v)} lakh · avg ₹ ${n1(pl.Cotsyn.v*1e5/(pl.Cotsyn.t*1000))}/kg</div></div>
     <div class="card"><h3>Eco</h3><div class="big">${n0(pl.Eco.t)}<small>t</small></div><div class="d">₹ ${n1(pl.Eco.v)} lakh · avg ₹ ${n1(pl.Eco.v*1e5/(pl.Eco.t*1000))}/kg</div></div>
     <div class="card"><h3>Customer concentration</h3><div class="big">${pct(topShare,0)}<small>top 10</small></div><div class="d">${parties.length} parties · ${byDest.length} destinations</div></div>
-    ${frCard}${cdCard}
+    ${frCard}${cdCard}${scrapCard()}
   </div>
 
   ${xBlock}
@@ -1762,12 +1819,15 @@ RENDER.cost = ()=>{
   el.innerHTML=`
   <div class="daybar"><div class="dl">Month</div><select id="csSel">${months.slice().reverse().map(m=>`<option value="${m}"${m===CSM?' selected':''}>${ms(m)}</option>`).join('')}</select><span class="sub">Store consumption (Capex excluded) + power, divided by production of the same period.</span></div>
   <div class="grid g2">${PL.map(card).join('')}</div>
+  ${CSM===SCRAP.from.slice(0,7)?'<div class="grid g2">'+scrapCard()+'</div>':''}
   <h2>Cost heads</h2>
   <div class="grid g2">${PL.map(tbl).join('')}</div>
   <h2>₹ per kg · month-wise</h2>
   <div class="grid g2">${PL.map((pl,i)=>`<div class="card"><h3>${pl}</h3><div class="chd" style="height:260px"><canvas id="${trendIds[i]}"></canvas></div></div>`).join('')}</div>
+  <div id="rvBox"></div>
   <div class="note">Raw material (PET bottles, flake, lump) is not in this cost yet; it will be added once purchase data comes. Store consumption already includes process chemicals (Master Batch, TiO2, spin finish), packing, spares and forklift diesel. Electrical, Mechanical, Maintenance and Forklift are shown from the same store issues, so nothing is counted twice. Power is the MPEB bill from the Expenses sheet. A month marked * in the chart has no power bill yet.</div>`;
   $('csSel').onchange=e=>{ CSM=e.target.value; built.cost=false; RENDER.cost(); built.cost=true; };
+  rvRender();
   setTimeout(()=>PL.forEach((pl,i)=>{
     const ms2=months.filter(m=>prod(pl,m)>0), hs=ms2.map(m=>heads(pl,m));
     mk(trendIds[i],{type:'bar',data:{labels:ms2.map((m,x)=>ms(m)+(hs[x].hasPower?'':'*')),datasets:COST_HEADS.map((k,j)=>({label:k,data:ms2.map((m,x)=>+(hs[x].h[k]/prod(pl,m)).toFixed(3)),backgroundColor:COST_COL[j],stack:'s'}))},
