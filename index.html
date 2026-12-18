@@ -357,11 +357,12 @@ function rvRender(){
     +tA+tB+tC+tD;
   document.getElementById('rvSel').onchange=ev=>{RVP=ev.target.value; rvRender();};
 }
-const SCRAP={bo:3097804, u2:3983185, u2kg:69515, from:'2026-12-01', to:'2026-12-15'};
+const SCRAP={amt:9307002, from:'2026-12-01', to:'2026-12-17'};   /* fallback only; the live figure comes from the GP sheet, tab "Scrap" */
 function scrapCard(){
-  const l=disp.filter(r=>String(r.date).slice(0,10)>=SCRAP.from&&String(r.date).slice(0,10)<=SCRAP.to), kg=l.reduce((s,r)=>s+(+r.qty||0),0), amt=SCRAP.bo+SCRAP.u2;
-  const per=kg>0?amt/kg:null, f=v=>(v/1e5).toFixed(2);
-  return `<div class="card"><h3>Scrap sale per kg of fibre sold</h3><div class="big">${per==null?'–':'₹ '+(per<10?per.toFixed(2):per.toFixed(1))}<small>/kg</small></div><div class="d">Scrap ₹ ${f(amt)} lakh ÷ fibre dispatch ${Math.round(kg/1000).toLocaleString('en-IN')} t · ${dsh(SCRAP.from)} – ${dsh(SCRAP.to)} · overall (BlueOcean + Eco fibre)</div><div class="d mut">BlueOcean scrap ₹ ${f(SCRAP.bo)} lakh + Unit 2 scrap ₹ ${f(SCRAP.u2)} lakh (${(SCRAP.u2kg/1000).toFixed(1)} t)</div></div>`;
+  const g=(D.gpScrap||[])[0], S=g&&g.amount>0?{amt:g.amount,from:g.from,to:g.to}:SCRAP;
+  const l=disp.filter(r=>String(r.date).slice(0,10)>=S.from&&String(r.date).slice(0,10)<=S.to), kg=l.reduce((s,r)=>s+(+r.qty||0),0);
+  const per=kg>0?S.amt/kg:null;
+  return `<div class="card"><h3>Scrap sale per kg of fibre sold</h3><div class="big">${per==null?'–':'₹ '+(per<10?per.toFixed(2):per.toFixed(1))}<small>/kg</small></div><div class="d">Total scrap sale ₹ ${(S.amt/1e5).toFixed(2)} lakh ÷ fibre dispatch ${Math.round(kg/1000).toLocaleString('en-IN')} t · ${dsh(S.from)} – ${dsh(S.to)} · overall (BlueOcean + Eco fibre)</div></div>`;
 }
 const dispT=sum(disp,r=>r.qty)/1000, dispV=sum(disp,r=>r.value)/1e5;
 const dispDays=[...new Set(disp.map(r=>r.date))].sort();
