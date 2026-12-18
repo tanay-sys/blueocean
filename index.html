@@ -2102,7 +2102,7 @@ if((window.HIDE||[]).indexOf('stockbottle')>=0){
     const todayMs=Date.UTC(new Date().getFullYear(),new Date().getMonth(),new Date().getDate());
     const dd=s=>s?Math.round((todayMs-Date.parse(s+'T00:00:00Z'))/864e5):0;
     const T=T0.concat(ARR.map(a=>({cont:a.cont,po:a.po,pi:a.pi,ci:a.ci,supplier:a.supplier,material:a.material,be:a.be,beDate:a.beDate,arrived:a.arrived,stage:'12. FACTORY ARRIVAL',stageNo:12,since:a.since,daysStage:dd(a.since),daysIcd:dd(a.arrived),maxDays:0,flag:'Done',chase:'',check:'OK',remark:a.remark})));
-    const NM=['','SWBL','Warehousing permission','Container destuff','Custom examination','Sampling','Sample sent to CIPET','CIPET report','FAG status','Custom Mandideep','Custom approval','Duty payment','Factory arrival'];
+    const NM=['','SWBL','Warehousing permission','Container destuff','Custom examination','Sampling','Sample sent to CIPET','CIPET report','FAG status','Under custom process','Passed by customs','Duty payment','Factory arrival'];
     const COL=['#d0d5db','#8c97a3','#7a8794','#5f7d95','#2b7bbf','#1f8fc0','#1aa6a6','#2e9e8a','#4caf50','#9bb83a','#f0a92a','#e8862a','#2e8b57'];
     const inproc=T.filter(r=>r.stageNo>=1&&r.stageNo<=11), nof=T.filter(r=>!r.stageNo), done=T.filter(r=>r.stageNo===12), miss=T.filter(r=>r.check&&r.check!=='OK');
     const stuckAll=T.filter(r=>r.flag==='STUCK'), noDate=T.filter(r=>r.flag==='NO DATE');
