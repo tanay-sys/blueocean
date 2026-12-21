@@ -229,7 +229,6 @@ table.dst th.c{min-width:58px}
 <main>
   <div id="loading" class="card" style="text-align:center;padding:40px;color:var(--muted)">Loading latest data…</div>
   <section id="s-home"></section>
-  <section id="s-overview"></section>
   <section id="s-sva"></section>
   <section id="s-production"></section>
   <section id="s-gp"></section>
@@ -471,7 +470,7 @@ function wlSva(rows){
 const W1=wlSva(wl1), W2=wlSva(wl2);
 
 /* ---------- tabs ---------- */
-const TABS=[['home','Home'],['daily','Daily Summary'],['overview','Overview'],['sva','Standard vs Actual'],['production','Production'],['gp','GP'],['stock','Stock'],['densifier','Densifier'],['dispatch','Dispatch'],['washline','Washline 1 & 2'],['unit2','Unit 2'],['store','Store'],['purchase','RM Purchase'],['cost','Cost / kg'],['electrical','Electricity'],['compare','Compare months'],['imports','Import Lumps'],['expenses','Expenses'],['accounts','Accounts']].filter(t=>(window.HIDE||[]).indexOf(t[0])<0);
+const TABS=[['home','Home'],['daily','Daily Summary'],['sva','Standard vs Actual'],['production','Production'],['gp','GP'],['stock','Stock'],['densifier','Densifier'],['dispatch','Dispatch'],['washline','Washline 1 & 2'],['unit2','Unit 2'],['store','Store'],['purchase','RM Purchase'],['cost','Cost / kg'],['electrical','Electricity'],['compare','Compare months'],['imports','Import Lumps'],['expenses','Expenses'],['accounts','Accounts']].filter(t=>(window.HIDE||[]).indexOf(t[0])<0);
 const built={};
 const RENDER={};
 let curTab=TABS.length?TABS[0][0]:'home';
@@ -2401,6 +2400,102 @@ if((window.HIDE||[]).indexOf('stockbottle')>=0){
     $('cntSel').onchange=draw; draw();
   };
 })();
+/* ===== STAGE 1: Home = section tiles · Production = plant selector (All / BlueOcean / Eco / Unit 2) ===== */
+(function(){
+  const stl=document.createElement('style');
+  stl.textContent='.htiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:6px}'+
+    '.htile{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 10px;text-align:center;cursor:pointer;font-weight:700;font-size:15px;box-shadow:0 1px 2px rgba(0,0,0,.05)}'+
+    '.htile:hover,.htile:active{border-color:var(--accent)}.htile .ic{display:block;font-size:26px;margin-bottom:6px}.scopebar{margin:4px 0 8px}';
+  document.head.appendChild(stl);
+  const IC={daily:'📋',sva:'🎯',production:'🏭',gp:'📌',stock:'📦',densifier:'🔥',dispatch:'🚚',washline:'💧',unit2:'♻️',store:'🏬',purchase:'🛒',cost:'₹',electrical:'⚡',compare:'📊',imports:'🚢',expenses:'💸',accounts:'🏦'};
+  RENDER.home=()=>{
+    $('s-home').innerHTML='<h2 style="margin-top:4px">Open a section</h2><div class="htiles">'+
+      TABS.filter(t=>t[0]!=='home').map(t=>'<div class="htile" onclick="gotoTab(\''+t[0]+'\')"><span class="ic">'+(IC[t[0]]||'•')+'</span>'+t[1]+'</div>').join('')+'</div>';
+  };
+
+  /* ---- Unit 2 content is built once by RENDER.unit2 and moved into the Production tab when selected ---- */
+  function u2Into(host){
+    const src=$('s-unit2'); if(!src||!host) return;
+    if(!built.unit2){ built.unit2=true; src.classList.add('on'); try{ RENDER.unit2(); }catch(e){ console.error(e); } src.classList.remove('on'); }
+    while(src.firstChild) host.appendChild(src.firstChild);
+    setTimeout(()=>charts.filter(c=>c.canvas&&/^u2/.test(c.canvas.id)).forEach(c=>{ try{ c.resize(); }catch(e){} }),60);
+  }
+  function u2Back(){ const h=$('pU2'), s=$('s-unit2'); if(h&&s) while(h.firstChild) s.appendChild(h.firstChild); }
+
+  const PS={v:'All'};
+  function plantPanel(pl){
+    const isB=pl==='BlueOcean', m=isB?mBO:mEC, l=isB?lBO:lEC, rows=isB?rowsBO:rowsEC, dm=isB?dBO:dEC, sm=isB?sBO:sEC;
+    const tg=isB?TBO:TEC, pr=m.prod/1000, y=m.ch>0?m.prodC/m.ch:null, A=m.prod>0?m.A/m.prod:null;
+    const dr=disp.filter(r=>r.plant===(isB?'Cotsyn':'Eco')), dq=sum(dr,r=>r.qty)/1000, dv=sum(dr,r=>r.value);
+    const g=(d,k)=>((dm[d]||{})[k]||0)/1000, sg=(d,k)=>((sm[d]||{})[k]||0)/1000;
+    const P=x=>x==null||!isFinite(x)?'–':pct(x,1);
+    const k=(t,big,small,d1,d2)=>'<div class="card"><h3>'+t+'</h3><div class="big">'+big+'<small>'+(small||'')+'</small></div><div class="d">'+(d1||'')+'</div>'+(d2?'<div class="d mut">'+d2+'</div>':'')+'</div>';
+    const kp='<div class="grid g4">'+
+      k('Production',n0(pr),'t','Target '+n0(tg)+' t · <b class="'+(pr/tg>=elapsed/daysInMonth?'good':'bad')+'">'+pct(pr/tg,0)+'</b> done','Average '+n1(pr/Math.max(1,elapsed))+' t/day')+
+      k('Charging',n0(m.ch/1000),'t','Spinning charging this month')+
+      k('Yield',P(y),'','Standard '+pct(STD.yield,0)+' · drawline ÷ charging')+
+      k('A-grade',P(A),'','Standard '+pct(STD.A,1))+'</div>';
+    const dsp='<div class="card"><h3>Dispatch · this month</h3><div class="big">'+n0(dq)+'<small>t</small></div><div class="d">₹ '+n1(dv/1e5)+' lakh'+(dq>0?' · ₹ '+n1(dv/(dq*1000))+'/kg':'')+'</div></div>';
+    const ew=m.white/1000, ek=Math.max(0,pr-ew);
+    const daily=dailyBlock(days,['Charging','A grade','B grade','Production','Yield'],
+      d=>{ const ch=sg(d,'charging'), p=g(d,'total'); return '<td>'+n1(ch)+'</td><td>'+n1(g(d,'A'))+'</td><td class="mut">'+n1(g(d,'B'))+'</td><td>'+n1(p)+'</td><td>'+(ch>0?pct(p/ch,1):'–')+'</td>'; },
+      ()=>'<td>'+n0(m.ch/1000)+'</td><td>'+n0(m.A/1000)+'</td><td>'+n0(m.B/1000)+'</td><td>'+n0(pr)+'</td><td>'+P(y)+'</td>');
+    return '<h2 style="margin-top:4px">'+pl+' · production</h2>'+kp+
+      '<h2>Standard vs actual</h2><div class="grid g2">'+svaBlock(isB?'BlueOcean (Cotsyn)':'Eco',rows,last)+dsp+'</div>'+
+      (isB?'<h2>Washline</h2><div class="grid g2">'+wlBlock('Washline 1 (Natural)',W1)+wlBlock('Washline 2 (Multi)',W2)+'</div>':'')+
+      '<h2>Daily production (t)</h2>'+daily+
+      '<h2>Grade mix, waste and downtime</h2><div class="grid g3">'+
+        '<div class="card"><h3>A / B grade</h3><div class="chd"><canvas id="ppg"></canvas></div></div>'+
+        '<div class="card"><h3>Waste split · creel / drafter / cutter</h3><div class="chd"><canvas id="ppw"></canvas></div></div>'+
+        '<div class="card"><h3>Drawline downtime (min)</h3><div class="chd"><canvas id="ppd"></canvas></div></div></div>'+
+      (isB?'':'<h2>Eco · white and black</h2><div class="grid g2"><div class="card"><h3>Eco production by colour (t)</h3><div class="chd"><canvas id="ppc"></canvas></div><div class="sub">White = drawline columns tagged White / Off White. Black = all other Eco columns.</div></div></div>')+
+      '<h2>Day by day vs standard</h2><div class="note" style="margin-top:0">Green bar = that day met the standard. Red bar = missed it. Dashed line = standard.</div><div class="grid g2" id="pqbox"></div>';
+  }
+  function plantCharts(pl){
+    const isB=pl==='BlueOcean', m=isB?mBO:mEC, dm=isB?dBO:dEC, sm=isB?sBO:sEC;
+    const ab=pie('ppg',['A-grade','B-grade'],[+(m.A/1000).toFixed(1),+(m.B/1000).toFixed(1)],[C.good,C.std],{center:m.prod>0?pct(m.A/m.prod):'–',sub:'A-grade'});
+    const wn=['Creel','Drafter','Cutter'], wv=[m.creel,m.drafter,m.cutter];
+    pie('ppw',wn,wv.map(v=>+v.toFixed(0)),[C.bo,C.std,C.eco],{center:n0(sum(wv)/1000)+' t',sub:'waste',tip:c=>wn[c.dataIndex]+': '+n2(m.prod>0?c.parsed/m.prod*100:0)+'% of production'});
+    const dtN=['Process','Electrical','Mechanical','Utility'], dtB=[m.dtP,m.dtE,m.dtM,m.dtU], dtT=sum(dtB)||1;
+    pie('ppd',dtN.map((x,i)=>x+' · '+n0(dtB[i]/dtT*100)+'%'),dtB,[C.grey,C.std,C.bad,C.bo],{center:n0(sum(dtB)),sub:'min'});
+    if(!isB){ const ew=m.white/1000, ek=Math.max(0,m.prod/1000-ew); pie('ppc',['White / Off White','Black'],[+ew.toFixed(1),+ek.toFixed(1)],[C.white,C.black],{center:n0(m.prod/1000)+' t',sub:'Eco'}); }
+    const lab=days.map(dsh), tg=(isB?TBO:TEC)/daysInMonth;
+    const f=fn=>days.map(d=>{ const v=fn(dm[d]||{},sm[d]||{}); return v==null||!isFinite(v)?null:+v.toFixed(2); });
+    const defs=[['Drawline production','t',true,f(a=>a.total/1000),tg],
+      ['Yield (drawline ÷ charging)','%',true,f((a,b)=>b.charging>0?a.total/b.charging*100:null),STD.yield*100],
+      ['A-grade share','%',true,f(a=>a.total>0?a.A/a.total*100:null),STD.A*100],
+      ['Usable waste (% of charging)','%',false,f((a,b)=>b.charging>0?b.usable/b.charging*100:null),S.usable*100]];
+    const box=$('pqbox'); if(!box) return;
+    box.innerHTML=defs.map((d,i)=>'<div class="card"><h3>'+d[0]+'</h3><div class="chd"><canvas id="pq'+i+'"></canvas></div>'+stdCaption(d[3],d[4],d[2],d[1],d[2]?'met the standard':'were within the standard')+'</div>').join('');
+    setTimeout(()=>defs.forEach((d,i)=>stdBars('pq'+i,lab,d[3],d[4],d[2],d[1])),0);
+  }
+  function pPick(v){
+    PS.v=v; const el=$('s-production'); if(!el) return;
+    el.querySelectorAll('.scopebar button').forEach(b=>b.classList.toggle('on',b.dataset.s===v));
+    el.querySelectorAll('.pA').forEach(x=>{ x.style.display=v==='All'?'':'none'; });
+    charts.filter(c=>c.canvas&&/^(pq|pp)/.test(c.canvas.id)).forEach(c=>{ try{ c.destroy(); }catch(e){} });
+    const pp=$('pPlant'), pu=$('pU2'), plant=(v==='BlueOcean'||v==='Eco');
+    pp.style.display=plant?'':'none'; pu.style.display=v==='Unit 2'?'':'none';
+    if(plant){ pp.innerHTML=plantPanel(v); setTimeout(()=>plantCharts(v),0); } else pp.innerHTML='';
+    if(v==='Unit 2') u2Into(pu); else u2Back();
+  }
+  const baseP=RENDER.production;
+  RENDER.production=()=>{
+    baseP(); const el=$('s-production');
+    [...el.children].forEach(c=>c.classList.add('pA'));
+    el.insertAdjacentHTML('afterbegin','<div class="scopebar"><div class="seg">'+['All','BlueOcean','Eco','Unit 2'].map(s=>'<button data-s="'+s+'" class="'+(s===PS.v?'on':'')+'">'+(s==='All'?'All plants':s)+'</button>').join('')+'</div></div><div id="pPlant" style="display:none"></div><div id="pU2" style="display:none"></div>');
+    el.querySelectorAll('.scopebar button').forEach(b=>{ b.onclick=()=>pPick(b.dataset.s); });
+    if(PS.v!=='All') pPick(PS.v);
+  };
+  const _show=show;
+  show=function(id){
+    if(id==='unit2') u2Back();
+    const r=_show(id);
+    if(id==='production'&&PS.v==='Unit 2'&&$('pU2')&&!$('pU2').firstChild) u2Into($('pU2'));
+    return r;
+  };
+})();
+
 show(curTab);
 }
 function dec(x){ if(!x) return null; return JSON.parse(new TextDecoder('utf-8').decode(Uint8Array.from(atob(x),function(c){ return c.charCodeAt(0); }))); }
