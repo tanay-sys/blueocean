@@ -1078,7 +1078,7 @@ RENDER.purchase = ()=>{
   const el=$('s-purchase'), sx=t=>String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;');
   const B=D.pBottle||[], BM=D.pBottleMat||[], F=D.pFlake||[], O=D.pOther||[], M=D.pMeta||{};
   if(!B.length&&!F.length&&!O.length){ el.innerHTML='<div class="card">Purchase data is not available yet. It appears here once the Purchase Google Sheet has been read (press ↻ to refresh).</div>'; return; }
-  let sv=B.length?'b':(F.length?'f':'o'), tg='all', pch=[];
+  let sv=B.length?'b':(F.length?'f':'o'), tg='all', pch=[], selM={};
   const num=x=>{ const v=+x; return isFinite(v)?v:0; };
   const money=v=>{ v=num(v); return Math.abs(v)>=1e7?'₹ '+n2(v/1e7)+' Cr':'₹ '+n2(v/1e5)+' L'; };
   const tn=kg=>n1(num(kg)/1000), rate=(v,q)=>q>0?n2(v/q):'–';
@@ -1100,11 +1100,13 @@ RENDER.purchase = ()=>{
   const trend=(rows)=>{ const d=grp(rows,r=>r.date).sort((a,b)=>a.k<b.k?-1:1); return d; };
   const cell=(v,std)=>{ if(v===''||v==null) return '<td class="mut">–</td>'; const x=num(v), bad=std!=null&&isFinite(std)&&std>0&&x>std+1e-9; return `<td${bad?' class="bad" style="font-weight:700"':''}>${n2(x)}</td>`; };
 
-  function kpis(rows){
-    const q=sum(rows,r=>r.qty), v=sum(rows,r=>r.val), ded=sum(rows,r=>r.ded), wt=sum(rows,r=>r.wtQty);
+  function kpis(rows,ml){
+    const q=sum(rows,r=>r.qty), v=sum(rows,r=>r.val);
     const c=(l,b,s)=>`<div class="card"><h3>${l}</h3><div class="big">${b}<small>${s||''}</small></div></div>`;
-    return `<div class="grid g3">${c('Quantity purchased',tn(q)+' t',n0(rows.length)+' trucks')}${c('Purchase value (excl. GST)',money(v),'')}${c('Average rate','₹ '+rate(v,q),'per kg')}
-      ${c('Weight shortage',n0(wt)+' kg','')}${c('Weight &amp; quality deductions',money(ded),'incl. GST')}${c('Deduction share of value',v>0?pct(ded/v,2):'–','')}</div>`;
+    const cur=(selM[sv]&&ml.some(x=>x.k===selM[sv]))?selM[sv]:(ml[0]?ml[0].k:''), o=ml.find(x=>x.k===cur)||{qty:0,val:0};
+    const opts=ml.map(x=>`<option value="${sx(x.k)}"${x.k===cur?' selected':''}>${sx(x.k)}</option>`).join('');
+    const rc=`<div class="card"><h3>Average rate · select material</h3><select id="puMatSel" style="width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:inherit;font:inherit;margin:2px 0 6px">${opts}</select><div class="big" id="puMatRate">₹ ${rate(o.val,o.qty)}<small>per kg · ${tn(o.qty)} t</small></div></div>`;
+    return `<div class="grid g3">${c('Quantity purchased',tn(q)+' t',n0(rows.length)+' trucks')}${c('Purchase value (excl. GST)',money(v),'')}${rc}</div>`;
   }
 
   function charts(rows,matList){
@@ -1124,7 +1126,7 @@ RENDER.purchase = ()=>{
     const mg={}; bm.forEach(r=>{ const o=mg[r.mat]||(mg[r.mat]={k:r.mat,trucks:0,qty:0,val:0,ded:0}); o.trucks++; o.qty+=num(r.qty); o.val+=num(r.amt); });
     const ml=Object.keys(mg).map(k=>mg[k]).sort((a,b)=>b.val-a.val), MT=sum(ml,o=>o.val), MQ=sum(ml,o=>o.qty);
     const mrows=ml.map(o=>`<tr><td class="l">${sx(o.k)}</td><td>${o.trucks}</td><td>${tn(o.qty)}</td><td>${n0(o.val/1000)}</td><td>${rate(o.val,o.qty)}</td><td>${MT>0?pct(o.val/MT,1):'–'}</td></tr>`);
-    let h=kpis(rows)+charts(rows,ml);
+    let h=kpis(rows,ml)+charts(rows,ml);
     h+=`<h3 class="dsh" style="margin-top:14px">Material-wise purchase</h3><div class="card">${tbl(['Material','Trucks','Qty (t)','Value (₹ ’000)','Avg rate ₹/kg','Share of value'],mrows,`<tr class="tot"><td class="l">Total</td><td></td><td>${tn(MQ)}</td><td>${n0(MT/1000)}</td><td>${rate(MT,MQ)}</td><td>100%</td></tr>`)}
       <div class="sub" style="margin-top:6px">Average rate = total value ÷ total quantity of that material. A truck carrying mixed material is counted once under each material it contains.</div></div>`;
     h+=group('Party-wise purchase','Party',rows,r=>r.party,0)+group('Place-wise purchase (state)','Place',rows,r=>r.place,0);
@@ -1146,45 +1148,49 @@ RENDER.purchase = ()=>{
     const dd=grp(rows.filter(r=>r.ded||r.wtQty),r=>r.party);
     h+=dedBlock(rows,dd,'Weight short (kg)','Weight short (₹)','Quality &amp; other deductions (₹)');
     h+=`<div class="note">Bottle quantity, rate and value are taken from the material-wise columns of the purchase sheet (Natural, Ninety, Green, Brown, Multi, Blue, Jar, Milky etc.). Deductions include weight shortage, quality and rate deductions.</div>`;
-    return {html:h, after:()=>chartsAfter(rows,ml)};
+    return {html:h, ml:ml, after:()=>chartsAfter(rows,ml)};
   }
 
   function dedBlock(rows,dd,c1,c2,c3){
     const tw=sum(rows,r=>r.wtQty), ta=sum(rows,r=>r.raw.wtAmt), tq=sum(rows,r=>r.qd), td=sum(rows,r=>r.ded);
     const pr=dd.map(o=>{ const rr=rows.filter(r=>r.party===o.k); return `<tr><td class="l">${sx(o.k)}</td><td>${n0(sum(rr,r=>r.wtQty))}</td><td>${n0(sum(rr,r=>r.raw.wtAmt))}</td><td>${n0(sum(rr,r=>r.qd))}</td><td>${n0(o.ded)}</td></tr>`; });
-    return `<h3 class="dsh" style="margin-top:14px">Deductions · party-wise</h3><div class="card">${tbl(['Party',c1,c2,c3,'Total incl. GST (₹)'],pr,`<tr class="tot"><td class="l">Total</td><td>${n0(tw)}</td><td>${n0(ta)}</td><td>${n0(tq)}</td><td>${n0(td)}</td></tr>`)}</div>`;
+    const tv=sum(rows,r=>r.val), dc=(l,b,s)=>`<div class="card"><h3>${l}</h3><div class="big">${b}<small>${s||''}</small></div></div>`;
+    return `<h3 class="dsh" style="margin-top:14px">Deductions</h3><div class="grid g2">${dc('Weight &amp; quality deductions',money(td),'incl. GST')}${dc('Deduction share of value',tv>0?pct(td/tv,2):'–','')}</div><h3 class="dsh" style="margin-top:14px">Deductions · party-wise</h3><div class="card">${tbl(['Party',c1,c2,c3,'Total incl. GST (₹)'],pr,`<tr class="tot"><td class="l">Total</td><td>${n0(tw)}</td><td>${n0(ta)}</td><td>${n0(tq)}</td><td>${n0(td)}</td></tr>`)}</div>`;
   }
 
   /* ---------- Flake ---------- */
   function flake(){
     const rows=ROWS.f, ml=grp(rows,r=>r.mat);
-    let h=kpis(rows)+charts(rows,ml)+group('Material-wise purchase','Material',rows,r=>r.mat,0)+group('Party-wise purchase','Party',rows,r=>r.party,0)+group('Place-wise purchase (state)','Place',rows,r=>r.place,0);
+    let h=kpis(rows,ml)+charts(rows,ml)+group('Material-wise purchase','Material',rows,r=>r.mat,0)+group('Party-wise purchase','Party',rows,r=>r.party,0)+group('Place-wise purchase (state)','Place',rows,r=>r.place,0);
     h+=`<h3 class="dsh" style="margin-top:14px">Date-wise purchase</h3><div class="card">${tbl(['Date'].concat(GH),trend(rows).map(o=>grow(Object.assign({},o,{k:dfull(o.k)}),sum(rows,r=>r.val))),gtot(rows))}</div>`;
-    const qrows=rows.slice().sort((a,b)=>a.date<b.date?1:-1);
+    const PPMSTD=250, qrows=rows.slice().sort((a,b)=>a.date<b.date?1:-1), ppmN=r=>{ const x=parseFloat(r.raw.ppm); return isFinite(x)?x:0; }, ppmBad=qrows.filter(r=>ppmN(r)>PPMSTD).length, ppmTested=qrows.filter(r=>ppmN(r)>0).length;
     const mq=grp(rows,r=>r.mat).map(o=>{ const rr=rows.filter(r=>r.mat===o.k), pp=rr.map(r=>num(r.raw.ppm)).filter(x=>x>0), mm=rr.map(r=>num(r.raw.moist)).filter(x=>x>0);
-      return `<tr><td class="l">${sx(o.k)}</td><td>${rr.length}</td><td>${pp.length?n0(sum(pp)/pp.length):'–'}</td><td>${mm.length?n2(sum(mm)/mm.length):'–'}</td><td>${n0(sum(rr,r=>r.raw.rdAmt))}</td><td>${n0(sum(rr,r=>r.raw.rafAmt))}</td></tr>`; });
-    h+=`<h3 class="dsh" style="margin-top:14px">Quality · material-wise average</h3><div class="card">${tbl(['Material','Trucks','PPM (avg)','Moisture % (avg)','Rate deduction (₹)','Rafia deduction (₹)'],mq)}</div>
-      <h3 class="dsh" style="margin-top:14px">Truck-wise quality report</h3><div class="card"><div class="scroll vs" style="max-height:420px"><table><tr><th class="l">Date</th><th class="l">Party</th><th class="l">Material</th><th>PPM</th><th>Moisture %</th><th>Rafia</th><th>Rate ded. (₹)</th><th>Rafia ded. (₹)</th><th>Weight short (kg)</th><th>Weight short (₹)</th></tr>
-      ${qrows.map(r=>`<tr><td class="l">${dlabel(r.date)}</td><td class="l">${sx(r.party)}</td><td class="l">${sx(r.mat)}</td><td>${r.raw.ppm===''||r.raw.ppm==null?'–':sx(r.raw.ppm)}</td><td>${num(r.raw.moist)?n2(r.raw.moist):'–'}</td><td>${num(r.raw.rafia)?n2(r.raw.rafia):'–'}</td><td>${n0(r.raw.rdAmt)}</td><td>${n0(r.raw.rafAmt)}</td><td>${n0(r.wtQty)}</td><td>${n0(r.raw.wtAmt)}</td></tr>`).join('')}</table></div></div>`;
+      return `<tr><td class="l">${sx(o.k)}</td><td>${rr.length}</td><td${pp.length&&sum(pp)/pp.length>PPMSTD?' class="bad" style="font-weight:700"':''}>${pp.length?n0(sum(pp)/pp.length):'–'}</td><td>${pp.filter(x=>x>PPMSTD).length||'–'}</td><td>${mm.length?n2(sum(mm)/mm.length):'–'}</td><td>${n0(sum(rr,r=>r.raw.rdAmt))}</td><td>${n0(sum(rr,r=>r.raw.rafAmt))}</td></tr>`; });
+    h+=`<h3 class="dsh" style="margin-top:14px">Quality · material-wise average</h3><div class="card"><div class="sub" style="margin-bottom:6px">Standard: total contamination below 250 PPM. ${ppmTested?`<b class="${ppmBad?'bad':'good'}">${ppmBad} of ${ppmTested} tested trucks are above 250 PPM.</b>`:''}</div>${tbl(['Material','Trucks','Total contamination PPM (avg)','Trucks above 250 PPM','Moisture % (avg)','Rate deduction (₹)','Rafia deduction (₹)'],mq)}</div>
+      <h3 class="dsh" style="margin-top:14px">Truck-wise quality report</h3><div class="card"><div class="scroll vs" style="max-height:420px"><table><tr><th class="l">Date</th><th class="l">Party</th><th class="l">Material</th><th>Total contamination PPM</th><th>Moisture %</th><th>Rafia</th><th>Rate ded. (₹)</th><th>Rafia ded. (₹)</th><th>Weight short (kg)</th><th>Weight short (₹)</th></tr>
+      ${qrows.map(r=>`<tr><td class="l">${dlabel(r.date)}</td><td class="l">${sx(r.party)}</td><td class="l">${sx(r.mat)}</td><td${ppmN(r)>PPMSTD?' class="bad" style="font-weight:700"':''}>${r.raw.ppm===''||r.raw.ppm==null?'–':sx(r.raw.ppm)}</td><td>${num(r.raw.moist)?n2(r.raw.moist):'–'}</td><td>${num(r.raw.rafia)?n2(r.raw.rafia):'–'}</td><td>${n0(r.raw.rdAmt)}</td><td>${n0(r.raw.rafAmt)}</td><td>${n0(r.wtQty)}</td><td>${n0(r.raw.wtAmt)}</td></tr>`).join('')}</table></div></div>`;
     h+=dedBlock(rows,grp(rows.filter(r=>r.ded||r.wtQty),r=>r.party),'Weight short (kg)','Weight short (₹)','Quality deductions (₹)');
     h+=`<div class="note">Quantity is the weighbridge (received) quantity. Value is the bill amount without GST, so the average rate can differ slightly from the rate in the bill when the received quantity is lower than the billed quantity.</div>`;
-    return {html:h, after:()=>chartsAfter(rows,ml)};
+    return {html:h, ml:ml, after:()=>chartsAfter(rows,ml)};
   }
 
   /* ---------- Other RM ---------- */
   function other(){
-    const rows=ROWS.o, ml=grp(rows,r=>r.mat);
-    let h=kpis(rows)+charts(rows,ml)+group('Material-wise purchase','Material',rows,r=>r.mat,0)+group('Party-wise purchase','Party',rows,r=>r.party,0)+group('Place-wise purchase (state / city)','Place',rows,r=>r.place,0);
+    const rows=ROWS.o, ml=grp(rows,r=>r.mat), BADC=' class="bad" style="font-weight:700"';
+    /* standard: IV 0.550 or more, melting point 250 to 260 °C, ash up to 0.30 %, moisture below 1 % */
+    const OS={iv:r=>{ const x=num(r.raw.iv); return x>0&&x<0.55; }, melt:r=>{ const x=num(r.raw.melt); return x>0&&(x<250||x>260); }, ash:r=>num(r.raw.ash)>0.3, moist:r=>num(r.raw.moist)>=1};
+    const anyBad=r=>OS.iv(r)||OS.melt(r)||OS.ash(r)||OS.moist(r);
+    let h=kpis(rows,ml)+charts(rows,ml)+group('Material-wise purchase','Material',rows,r=>r.mat,0)+group('Party-wise purchase','Party',rows,r=>r.party,0)+group('Place-wise purchase (state / city)','Place',rows,r=>r.place,0);
     h+=`<h3 class="dsh" style="margin-top:14px">Date-wise purchase</h3><div class="card">${tbl(['Date'].concat(GH),trend(rows).map(o=>grow(Object.assign({},o,{k:dfull(o.k)}),sum(rows,r=>r.val))),gtot(rows))}</div>`;
     const tested=rows.filter(r=>num(r.raw.iv)||num(r.raw.ash)||num(r.raw.melt)||num(r.raw.moist)||r.raw.shade);
     const mq=grp(tested,r=>r.mat).map(o=>{ const rr=tested.filter(r=>r.mat===o.k), av=f=>{ const x=rr.map(r=>num(r.raw[f])).filter(v=>v>0); return x.length?sum(x)/x.length:0; };
-      return `<tr><td class="l">${sx(o.k)}</td><td>${rr.length}</td><td>${av('iv')?n2(av('iv')):'–'}</td><td>${av('ash')?n2(av('ash')):'–'}</td><td>${av('melt')?n0(av('melt')):'–'}</td><td>${av('moist')?n2(av('moist')):'–'}</td></tr>`; });
-    h+=`<h3 class="dsh" style="margin-top:14px">Quality · material-wise average</h3><div class="card">${tbl(['Material','Tested trucks','IV (avg)','Ash % (avg)','Melting point (avg)','Moisture % (avg)'],mq)}</div>
-      <h3 class="dsh" style="margin-top:14px">Truck-wise quality report</h3><div class="card"><div class="scroll vs" style="max-height:420px"><table><tr><th class="l">Date</th><th class="l">Party</th><th class="l">Material</th><th class="l">Shade</th><th>IV</th><th>Ash %</th><th>Melting</th><th>Moisture %</th><th class="l">Remark</th><th>Weight short (kg)</th><th>Weight short (₹)</th></tr>
-      ${rows.slice().sort((a,b)=>a.date<b.date?1:-1).map(r=>`<tr><td class="l">${dlabel(r.date)}</td><td class="l">${sx(r.party)}</td><td class="l">${sx(r.mat)}</td><td class="l">${sx(r.raw.shade)||'–'}</td><td>${num(r.raw.iv)?n2(r.raw.iv):'–'}</td><td>${num(r.raw.ash)?n2(r.raw.ash):'–'}</td><td>${num(r.raw.melt)?n0(r.raw.melt):'–'}</td><td>${num(r.raw.moist)?n2(r.raw.moist):'–'}</td><td class="l">${sx(r.raw.ob)||'–'}</td><td>${n0(r.wtQty)}</td><td>${n0(r.raw.wtAmt)}</td></tr>`).join('')}</table></div></div>`;
+      const fake=f=>({raw:{iv:0,melt:0,ash:0,moist:0,[f]:av(f)}}); return `<tr><td class="l">${sx(o.k)}</td><td>${rr.length}</td><td${OS.iv(fake('iv'))?BADC:''}>${av('iv')?n2(av('iv')):'–'}</td><td${OS.ash(fake('ash'))?BADC:''}>${av('ash')?n2(av('ash')):'–'}</td><td${OS.melt(fake('melt'))?BADC:''}>${av('melt')?n0(av('melt')):'–'}</td><td${OS.moist(fake('moist'))?BADC:''}>${av('moist')?n2(av('moist')):'–'}</td><td>${rr.filter(anyBad).length||'–'}</td></tr>`; });
+    h+=`<h3 class="dsh" style="margin-top:14px">Quality · material-wise average</h3><div class="card"><div class="sub" style="margin-bottom:6px">Standard: IV 0.550 dl/g or more · melting point 250 to 260 °C · ash up to 0.30 % · moisture below 1 %. Red = outside standard. ${tested.filter(anyBad).length?`<b class="bad">${tested.filter(anyBad).length} of ${tested.length} tested trucks are outside standard.</b>`:''}</div>${tbl(['Material','Tested trucks','IV (avg)','Ash % (avg)','Melting point °C (avg)','Moisture % (avg)','Trucks outside standard'],mq)}</div>
+      <h3 class="dsh" style="margin-top:14px">Truck-wise quality report</h3><div class="card"><div class="scroll vs" style="max-height:420px"><table><tr><th class="l">Date</th><th class="l">Party</th><th class="l">Material</th><th class="l">Shade</th><th>IV</th><th>Ash %</th><th>Melting</th><th>Moisture %</th><th class="l">OB</th><th class="l">Filamentation</th><th class="l">Remarks</th><th>Weight short (kg)</th><th>Weight short (₹)</th></tr>
+      ${rows.slice().sort((a,b)=>a.date<b.date?1:-1).map(r=>`<tr><td class="l">${dlabel(r.date)}</td><td class="l">${sx(r.party)}</td><td class="l">${sx(r.mat)}</td><td class="l">${sx(r.raw.shade)||'–'}</td><td${OS.iv(r)?BADC:''}>${num(r.raw.iv)?n2(r.raw.iv):'–'}</td><td${OS.ash(r)?BADC:''}>${num(r.raw.ash)?n2(r.raw.ash):'–'}</td><td${OS.melt(r)?BADC:''}>${num(r.raw.melt)?n0(r.raw.melt):'–'}</td><td${OS.moist(r)?BADC:''}>${num(r.raw.moist)?n2(r.raw.moist):'–'}</td><td class="l">${sx(r.raw.ob)||'–'}</td><td class="l">${sx(r.raw.fil)||'–'}</td><td class="l">${sx(r.raw.remark)||'–'}</td><td>${n0(r.wtQty)}</td><td>${n0(r.raw.wtAmt)}</td></tr>`).join('')}</table></div></div>`;
     h+=dedBlock(rows,grp(rows.filter(r=>r.ded||r.wtQty),r=>r.party),'Weight short (kg)','Weight short (₹)','Quality &amp; rate deductions (₹)');
     h+=`<div class="note">Quantity is the weighbridge (received) quantity. Value is the bill amount without GST. Rows without a party name in the sheet are not counted.</div>`;
-    return {html:h, after:()=>chartsAfter(rows,ml)};
+    return {html:h, ml:ml, after:()=>chartsAfter(rows,ml)};
   }
 
   function draw(){
@@ -1194,6 +1200,7 @@ RENDER.purchase = ()=>{
     el.innerHTML=`<div class="seg" id="puSeg">${tabs.map(x=>`<button data-v="${x[0]}" class="${x[0]===sv?'on':''}">${NAME[x[0]]}</button>`).join('')}</div>
       <div class="sub" style="margin-bottom:10px">${sx(M.month||'')}${M.month?' · ':''}purchases up to <b>${asOf}</b></div>${r.html}`;
     r.after();
+    const ms=$('puMatSel'); if(ms) ms.onchange=()=>{ selM[sv]=ms.value; const o=r.ml.find(x=>x.k===ms.value)||{qty:0,val:0}; $('puMatRate').innerHTML='₹ '+rate(o.val,o.qty)+'<small>per kg · '+tn(o.qty)+' t</small>'; };
     el.querySelectorAll('#puSeg button').forEach(b=>b.onclick=()=>{ sv=b.dataset.v; tg='all'; draw(); });
     el.querySelectorAll('.seg button[data-g]').forEach(b=>b.onclick=()=>{ tg=b.dataset.g; draw(); });
   }
