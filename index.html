@@ -1240,6 +1240,7 @@ RENDER.purchase = ()=>{
     /* deductions */
     const dd=grp(rows.filter(r=>r.ded||r.wtQty),r=>r.party);
     h+=dedBlock(rows,dd,'Weight short (kg)','Weight short (₹)','Quality &amp; other deductions (₹)');
+    h+=dedTypes(rows);
     h+=`<div class="note">Bottle quantity, rate and value are taken from the material-wise columns of the purchase sheet (Natural, Ninety, Green, Brown, Multi, Blue, Jar, Milky etc.). Deductions include weight shortage, quality and rate deductions.</div>`;
     return {html:h, ml:ml, after:()=>chartsAfter(rows,ml)};
   }
@@ -1249,6 +1250,31 @@ RENDER.purchase = ()=>{
     const pr=dd.map(o=>{ const rr=rows.filter(r=>r.party===o.k); return `<tr><td class="l">${sx(o.k)}</td><td>${n0(sum(rr,r=>r.wtQty))}</td><td>${n0(sum(rr,r=>r.raw.wtAmt))}</td><td>${n0(sum(rr,r=>r.qd))}</td><td>${n0(o.ded)}</td></tr>`; });
     const tv=sum(rows,r=>r.val), dc=(l,b,s)=>`<div class="card"><h3>${l}</h3><div class="big">${b}<small>${s||''}</small></div></div>`;
     return `<h3 class="dsh" style="margin-top:14px">Deductions</h3><div class="grid g2">${dc('Weight &amp; quality deductions',money(td),'incl. GST')}${dc('Deduction share of value',tv>0?pct(td/tv,2):'–','')}</div><h3 class="dsh" style="margin-top:14px">Deductions · party-wise</h3><div class="card">${tbl(['Party',c1,c2,c3,'Total incl. GST (₹)'],pr,`<tr class="tot"><td class="l">Total</td><td>${n0(tw)}</td><td>${n0(ta)}</td><td>${n0(tq)}</td><td>${n0(td)}</td></tr>`)}</div>`;
+  }
+
+  /* ---------- bottle: deduction type-wise, party and bottle selectable ---------- */
+  const DQ={p:'all',m:'all'};
+  function dedTypes(rows){
+    const DT=[['Weight short','wtAmt'],['Quality deduction','qdAmt'],['Rate deduction (multi)','dRm'],['Ring deduction','dRg'],['Jar deduction','dJr'],['Multi in Natural','dMn'],['Multi in Green','dMg'],['Green rate deduction','dGr'],['Green in Natural','dGn'],['Ninety / ring deduction','dNr']];
+    const parties=Array.from(new Set(rows.map(r=>r.party))).sort(), mats=Array.from(new Set(rows.map(r=>r.mat))).sort();
+    if(DQ.p!=='all'&&parties.indexOf(DQ.p)<0) DQ.p='all'; if(DQ.m!=='all'&&mats.indexOf(DQ.m)<0) DQ.m='all';
+    const selS='style="padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:inherit;font:inherit;max-width:100%"';
+    const opt=(arr,cur,all)=>`<option value="all"${cur==='all'?' selected':''}>${all}</option>`+arr.map(x=>`<option value="${sx(x)}"${x===cur?' selected':''}>${sx(x)}</option>`).join('');
+    const rm=DQ.m==='all'?rows:rows.filter(r=>r.mat===DQ.m), rr=DQ.p==='all'?rm:rm.filter(r=>r.party===DQ.p);
+    const amt=(rs,k)=>sum(rs,r=>num(r.raw[k]));
+    const act=DT.filter(d=>rm.some(r=>num(r.raw[d[1]])!==0));
+    const tl=act.map(d=>({n:d[0],k:d[1],a:amt(rr,d[1]),c:rr.filter(r=>num(r.raw[d[1]])!==0).length})).sort((a,b)=>Math.abs(b.a)-Math.abs(a.a));
+    const T=sum(tl,x=>x.a), kg=sum(rr,r=>r.wtQty), gst=sum(rr,r=>r.ded);
+    let h=`<h3 class="dsh" style="margin-top:14px">Deduction type-wise · party and bottle</h3><div class="card"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px"><b>Party</b><select id="puDP" ${selS}>${opt(parties,DQ.p,'All parties')}</select><b>Bottle</b><select id="puDM" ${selS}>${opt(mats,DQ.m,'All bottles')}</select></div>`;
+    if(!tl.length||!rr.length) return h+'<div class="mut">No deductions for this selection.</div></div>';
+    const top=tl[0];
+    h+=`<div class="sub" style="margin-bottom:6px">${n0(rr.length)} trucks · biggest deduction: <b>${sx(top.n)}</b> ₹ ${n0(top.a)}${T?' ('+pct(top.a/T,0)+' of total)':''}</div>`;
+    h+=tbl(['Deduction type','Amount (₹)','Share','Trucks'],tl.map((x,i)=>`<tr><td class="l">${sx(x.n)}${x.k==='wtAmt'?' <span class="mut">('+n0(kg)+' kg)</span>':''}</td><td${i===0?' class="bad" style="font-weight:700"':''}>${n0(x.a)}</td><td>${T?pct(x.a/T,1):'–'}</td><td>${x.c}</td></tr>`),
+      `<tr class="tot"><td class="l">Total (excl. GST)</td><td>${n0(T)}</td><td>100%</td><td>${rr.filter(r=>tl.some(x=>num(r.raw[x.k])!==0)).length}</td></tr>`)+`<div class="sub" style="margin-top:6px">Total including GST: ₹ ${n0(gst)}</div></div>`;
+    const pl=Array.from(new Set(rm.map(r=>r.party))).map(x=>{ const ps=rm.filter(r=>r.party===x); return {k:x,n:ps.length,v:act.map(d=>amt(ps,d[1]))}; }).filter(o=>o.v.some(x=>x!==0)).sort((a,b)=>sum(b.v,x=>Math.abs(x))-sum(a.v,x=>Math.abs(x)));
+    h+=det('dt','Show party-wise deduction types'+(DQ.m!=='all'?' · '+sx(DQ.m):''),`<div class="card" style="margin-top:8px"><div class="scroll vs" style="max-height:420px"><table><tr><th class="l">Party</th><th>Trucks</th>${act.map(d=>`<th>${sx(d[0])} (₹)</th>`).join('')}<th>Total (₹)</th></tr>
+      ${pl.map(o=>{ const mx=Math.max.apply(null,o.v.map(Math.abs)); return `<tr><td class="l">${sx(o.k)}</td><td>${o.n}</td>${o.v.map(x=>`<td${x!==0&&Math.abs(x)===mx?' class="bad" style="font-weight:700"':''}>${x?n0(x):'–'}</td>`).join('')}<td>${n0(sum(o.v))}</td></tr>`; }).join('')}</table></div><div class="sub" style="margin-top:6px">Red = the type with the highest deduction for that party.</div></div>`);
+    return h;
   }
 
   /* ---------- Flake ---------- */
@@ -1291,6 +1317,8 @@ RENDER.purchase = ()=>{
     const tabs=[['b',B],['f',F],['o',O]].filter(x=>x[1].length);
     el.innerHTML=`<div class="seg" id="puSeg">${tabs.map(x=>`<button data-v="${x[0]}" class="${x[0]===sv?'on':''}">${NAME[x[0]]}</button>`).join('')}</div>
       <div class="sub" style="margin-bottom:10px">${sx(M.month||'')}${M.month?' · ':''}purchases up to <b>${asOf}</b></div>${r.html}`;
+    const dp=$('puDP'); if(dp) dp.onchange=()=>{ DQ.p=dp.value; draw(); };
+    const dm=$('puDM'); if(dm) dm.onchange=()=>{ DQ.m=dm.value; draw(); };
     const pm=$('puPM'); if(pm) pm.onchange=()=>{ PM[sv]=pm.value; draw(); };
     r.after(); pend.forEach(f=>{ try{f();}catch(e){ console.error(e); } }); pend=[];
     el.querySelectorAll('details[data-k]').forEach(d=>{ d.ontoggle=()=>{ OPEN[d.dataset.k]=d.open; }; });
