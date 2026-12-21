@@ -471,7 +471,7 @@ function wlSva(rows){
 const W1=wlSva(wl1), W2=wlSva(wl2);
 
 /* ---------- tabs ---------- */
-const TABS=[['home','Home'],['daily','Daily Summary'],['overview','Overview'],['sva','Standard vs Actual'],['production','Production'],['gp','GP'],['stock','Stock'],['densifier','Densifier'],['dispatch','Dispatch'],['washline','Washline 1 & 2'],['unit2','Unit 2'],['store','Store'],['purchase','Purchase'],['cost','Cost / kg'],['electrical','Electricity'],['compare','Compare months'],['imports','Import Lumps'],['expenses','Expenses'],['accounts','Accounts']].filter(t=>(window.HIDE||[]).indexOf(t[0])<0);
+const TABS=[['home','Home'],['daily','Daily Summary'],['overview','Overview'],['sva','Standard vs Actual'],['production','Production'],['gp','GP'],['stock','Stock'],['densifier','Densifier'],['dispatch','Dispatch'],['washline','Washline 1 & 2'],['unit2','Unit 2'],['store','Store'],['purchase','RM Purchase'],['cost','Cost / kg'],['electrical','Electricity'],['compare','Compare months'],['imports','Import Lumps'],['expenses','Expenses'],['accounts','Accounts']].filter(t=>(window.HIDE||[]).indexOf(t[0])<0);
 const built={};
 const RENDER={};
 let curTab=TABS.length?TABS[0][0]:'home';
