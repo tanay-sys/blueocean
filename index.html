@@ -1153,7 +1153,7 @@ RENDER.purchase = ()=>{
     const f=(p,x)=>x==null?'–':(p.dp===0?n0(x):(p.dp===3?x.toFixed(3):n2(x)));
     const red=(p,x)=>x!=null&&p.bad&&p.bad(x)?' class="bad" style="font-weight:700"':'';
     let h=`<h3 class="dsh" style="margin-top:14px">${o.title}</h3>
-      <div class="seg">${groups.map(g=>`<button data-g="${sx(g)}" class="${g===st.g?'on':''}">${g==='all'?'All '+o.grpLabel:sx(g)}</button>`).join('')}</div>`;
+      <div style="display:flex;gap:8px;align-items:center;margin:4px 0 10px"><b>${sv==='bottle'?'Bottle':'Material'}</b><select id="puQG" style="padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:inherit;font:inherit">${groups.map(g=>`<option value="${sx(g)}"${g===st.g?' selected':''}>${g==='all'?'All '+o.grpLabel:sx(g)}</option>`).join('')}</select></div>`;
     if(!rg.length||!ps.length) return h+'<div class="card"><div class="mut">No tested trucks.</div></div>';
     /* synopsis + graph (all parties of the selected group) */
     const chk=ps.filter(p=>p.bad), outT=r=>chk.some(p=>{ const x=p.get(r); return x!=null&&p.bad(x); });
@@ -1170,19 +1170,9 @@ RENDER.purchase = ()=>{
       if(ok.length) L.push(`Fully within standard: ${ok.map(x=>`<b>${sx(x.k)}</b> (${x.n} trucks)`).join(', ')}.`);
     } else L.push(`${rg.length} tested trucks. No standard is set for these parameters, so only averages are shown below.`);
     h+=syn(L);
-    if(chk.length){
-      const top=pst.slice().sort((a,b)=>(b.pc-a.pc)||(b.b-a.b)).slice(0,8);
-      h+=`<div class="card" style="margin-top:12px"><h3>Share of trucks outside standard · party-wise</h3><div class="chd" style="height:${Math.max(160,top.length*30+50)}px"><canvas id="puQc"></canvas></div></div>`;
-      pend.push(()=>{ const c=mk('puQc',{type:'bar',data:{labels:top.map(x=>x.k+' ('+x.n+')'),datasets:[{label:'% of trucks outside standard',data:top.map(x=>+(x.pc*100).toFixed(0)),backgroundColor:top.map(x=>x.pc>=0.5?C.bad:(x.pc>0?C.amb:C.good))}]},
-        options:{indexAxis:'y',plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>' '+c.parsed.x+'% of trucks outside standard'}}},scales:{x:{min:0,max:100,title:{display:true,text:'% of trucks'}}}}}); if(c) pch.push(c); });
-    }
-    /* standard vs actual, with party selector */
-    h+=`<div class="card" style="margin-top:12px"><h3>Standard vs actual</h3><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px"><b>Party</b><select id="puQP" style="padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:inherit;font:inherit;max-width:100%"><option value="all"${st.p==='all'?' selected':''}>All parties</option>${parties.map(x=>`<option value="${sx(x)}"${x===st.p?' selected':''}>${sx(x)}</option>`).join('')}</select><span class="sub">${n0(rp.length)} tested trucks · red = outside standard</span></div>`;
-    h+=tbl(['Parameter','Standard','Actual (average)','Highest','Trucks outside standard'],ps.map(p=>{ const v=rp.map(p.get).filter(x=>x!=null), a=v.length?sum(v)/v.length:null, mx=v.length?Math.max.apply(null,v):null, out=p.bad?v.filter(p.bad).length:0;
-      return `<tr><td class="l">${sx(p.n)}</td><td>${p.std||'–'}</td><td${red(p,a)}>${f(p,a)}</td><td>${f(p,mx)}</td><td>${p.bad?(out?'<span class="bad">'+out+' of '+v.length+'</span>':'<span class="good">0</span>'):'–'}</td></tr>`; }))+'</div>';
-    h+=det('qc','Show party-wise comparison table',`<div class="card" style="margin-top:8px"><div class="scroll vs" style="max-height:420px"><table><tr><th class="l">Party</th><th>Trucks</th>${ps.map(p=>`<th>${sx(p.n)}</th>`).join('')}</tr>
+    h+='<h2>Party-wise · standard vs actual</h2>'+`<div class="card" style="margin-top:8px"><div class="scroll vs" style="max-height:420px"><table><tr><th class="l">Party</th><th>Trucks</th>${ps.map(p=>`<th>${sx(p.n)}</th>`).join('')}</tr>
       <tr class="tot"><td class="l">Standard</td><td></td>${ps.map(p=>`<td>${p.std||'–'}</td>`).join('')}</tr>
-      ${parties.map(x=>{ const rr=rg.filter(r=>r.party===x); return `<tr><td class="l">${sx(x)}</td><td>${rr.length}</td>${ps.map(p=>{ const a=avg(rr,p); return `<td${red(p,a)}>${f(p,a)}</td>`; }).join('')}</tr>`; }).join('')}</table></div></div>`);
+      ${parties.map(x=>{ const rr=rg.filter(r=>r.party===x); return `<tr><td class="l">${sx(x)}</td><td>${rr.length}</td>${ps.map(p=>{ const a=avg(rr,p); return `<td${red(p,a)}>${f(p,a)}</td>`; }).join('')}</tr>`; }).join('')}</table></div></div>`;
     return h;
   }
 
@@ -1323,7 +1313,7 @@ RENDER.purchase = ()=>{
     el.querySelectorAll('details[data-k]').forEach(d=>{ d.ontoggle=()=>{ OPEN[d.dataset.k]=d.open; }; });
     const ms=$('puMatSel'); if(ms) ms.onchange=()=>{ selM[sv]=ms.value; const o=r.ml.find(x=>x.k===ms.value)||{qty:0,val:0}; $('puMatRate').innerHTML='₹ '+rate(o.val,o.qty)+'<small>per kg · '+tn(o.qty)+' t</small>'; };
     el.querySelectorAll('#puSeg button').forEach(b=>b.onclick=()=>{ sv=b.dataset.v; draw(); });
-    el.querySelectorAll('.seg button[data-g]').forEach(b=>b.onclick=()=>{ (QS[sv]||(QS[sv]={g:'all',p:'all'})).g=b.dataset.g; draw(); });
+    const qg=$('puQG'); if(qg) qg.onchange=()=>{ (QS[sv]||(QS[sv]={g:'all',p:'all'})).g=qg.value; draw(); };
     const qp=$('puQP'); if(qp) qp.onchange=()=>{ (QS[sv]||(QS[sv]={g:'all',p:'all'})).p=qp.value; draw(); };
     el.querySelectorAll('#puSMx button').forEach(b=>b.onclick=()=>{ SMX[sv]=b.dataset.mx; draw(); });
     window.scrollTo(0,y0);
