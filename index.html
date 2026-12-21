@@ -1120,7 +1120,12 @@ RENDER.purchase = ()=>{
     if(c1) pch.push(c1); if(c2) pch.push(c2);
   }
 
-  /* ---------- party-wise quality (standard vs actual) ---------- */
+  /* ---------- small helpers: collapsible details, synopsis box, charts drawn after render ---------- */
+  const OPEN={}; let pend=[];
+  const det=(k,label,inner)=>`<details data-k="${k}"${OPEN[k]?' open':''} style="margin-top:12px"><summary style="cursor:pointer;font-weight:600;color:var(--accent);padding:6px 0">${label}</summary>${inner}</details>`;
+  const syn=(lines)=>`<div class="card" style="margin-top:8px"><ul style="margin:0;padding-left:18px;line-height:1.65">${lines.map(x=>'<li>'+x+'</li>').join('')}</ul></div>`;
+
+  /* ---------- party-wise quality (synopsis, graph, standard vs actual) ---------- */
   const QS={}, SMX={};
   function qualBlock(o){
     const st=QS[sv]||(QS[sv]={g:'all',p:'all'});
@@ -1136,33 +1141,73 @@ RENDER.purchase = ()=>{
     const f=(p,x)=>x==null?'–':(p.dp===0?n0(x):(p.dp===3?x.toFixed(3):n2(x)));
     const red=(p,x)=>x!=null&&p.bad&&p.bad(x)?' class="bad" style="font-weight:700"':'';
     let h=`<h3 class="dsh" style="margin-top:14px">${o.title}</h3>
-      <div class="seg">${groups.map(g=>`<button data-g="${sx(g)}" class="${g===st.g?'on':''}">${g==='all'?'All '+o.grpLabel:sx(g)}</button>`).join('')}</div>
-      <div class="card"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px"><b>Party</b><select id="puQP" style="padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:inherit;font:inherit;max-width:100%"><option value="all"${st.p==='all'?' selected':''}>All parties</option>${parties.map(x=>`<option value="${sx(x)}"${x===st.p?' selected':''}>${sx(x)}</option>`).join('')}</select><span class="sub">${n0(rp.length)} tested trucks · red = outside standard</span></div>`;
-    if(!rp.length||!ps.length){ return h+'<div class="mut">No tested trucks.</div></div>'; }
+      <div class="seg">${groups.map(g=>`<button data-g="${sx(g)}" class="${g===st.g?'on':''}">${g==='all'?'All '+o.grpLabel:sx(g)}</button>`).join('')}</div>`;
+    if(!rg.length||!ps.length) return h+'<div class="card"><div class="mut">No tested trucks.</div></div>';
+    /* synopsis + graph (all parties of the selected group) */
+    const chk=ps.filter(p=>p.bad), outT=r=>chk.some(p=>{ const x=p.get(r); return x!=null&&p.bad(x); });
+    const nOut=rg.filter(outT).length;
+    const issue=chk.map(p=>({n:p.n,c:rg.filter(r=>{ const x=p.get(r); return x!=null&&p.bad(x); }).length})).sort((a,b)=>b.c-a.c)[0];
+    const pst=parties.map(x=>{ const rr=rg.filter(r=>r.party===x), b=rr.filter(outT).length; return {k:x,n:rr.length,b:b,pc:rr.length?b/rr.length:0}; });
+    const worst=pst.filter(x=>x.b>0).sort((a,b)=>(b.pc-a.pc)||(b.b-a.b)||(b.n-a.n)).slice(0,3);
+    const ok=pst.filter(x=>x.b===0&&x.n>=3).sort((a,b)=>b.n-a.n).slice(0,3);
+    const L=[];
+    if(chk.length){
+      L.push(`<b>${nOut} of ${rg.length}</b> tested trucks (${pct(nOut/rg.length,0)}) are outside standard on at least one parameter.`);
+      if(issue&&issue.c) L.push(`Most common issue: <b>${sx(issue.n)}</b>, outside standard in ${issue.c} of ${rg.length} trucks.`);
+      if(worst.length) L.push(`Needs attention: ${worst.map(x=>`<b>${sx(x.k)}</b> (${x.b} of ${x.n} trucks)`).join(', ')}.`);
+      if(ok.length) L.push(`Fully within standard: ${ok.map(x=>`<b>${sx(x.k)}</b> (${x.n} trucks)`).join(', ')}.`);
+    } else L.push(`${rg.length} tested trucks. No standard is set for these parameters, so only averages are shown below.`);
+    h+=syn(L);
+    if(chk.length){
+      const top=pst.slice().sort((a,b)=>(b.pc-a.pc)||(b.b-a.b)).slice(0,8);
+      h+=`<div class="card" style="margin-top:12px"><h3>Share of trucks outside standard · party-wise</h3><div class="chd" style="height:${Math.max(160,top.length*30+50)}px"><canvas id="puQc"></canvas></div></div>`;
+      pend.push(()=>{ const c=mk('puQc',{type:'bar',data:{labels:top.map(x=>x.k+' ('+x.n+')'),datasets:[{label:'% of trucks outside standard',data:top.map(x=>+(x.pc*100).toFixed(0)),backgroundColor:top.map(x=>x.pc>=0.5?C.bad:(x.pc>0?C.amb:C.good))}]},
+        options:{indexAxis:'y',plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>' '+c.parsed.x+'% of trucks outside standard'}}},scales:{x:{min:0,max:100,title:{display:true,text:'% of trucks'}}}}}); if(c) pch.push(c); });
+    }
+    /* standard vs actual, with party selector */
+    h+=`<div class="card" style="margin-top:12px"><h3>Standard vs actual</h3><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px"><b>Party</b><select id="puQP" style="padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:inherit;font:inherit;max-width:100%"><option value="all"${st.p==='all'?' selected':''}>All parties</option>${parties.map(x=>`<option value="${sx(x)}"${x===st.p?' selected':''}>${sx(x)}</option>`).join('')}</select><span class="sub">${n0(rp.length)} tested trucks · red = outside standard</span></div>`;
     h+=tbl(['Parameter','Standard','Actual (average)','Highest','Trucks outside standard'],ps.map(p=>{ const v=rp.map(p.get).filter(x=>x!=null), a=v.length?sum(v)/v.length:null, mx=v.length?Math.max.apply(null,v):null, out=p.bad?v.filter(p.bad).length:0;
       return `<tr><td class="l">${sx(p.n)}</td><td>${p.std||'–'}</td><td${red(p,a)}>${f(p,a)}</td><td>${f(p,mx)}</td><td>${p.bad?(out?'<span class="bad">'+out+' of '+v.length+'</span>':'<span class="good">0</span>'):'–'}</td></tr>`; }))+'</div>';
-    h+=`<h3 class="dsh" style="margin-top:14px">Party-wise comparison (average)</h3><div class="card"><div class="scroll vs" style="max-height:420px"><table><tr><th class="l">Party</th><th>Trucks</th>${ps.map(p=>`<th>${sx(p.n)}</th>`).join('')}</tr>
+    h+=det('qc','Show party-wise comparison table',`<div class="card" style="margin-top:8px"><div class="scroll vs" style="max-height:420px"><table><tr><th class="l">Party</th><th>Trucks</th>${ps.map(p=>`<th>${sx(p.n)}</th>`).join('')}</tr>
       <tr class="tot"><td class="l">Standard</td><td></td>${ps.map(p=>`<td>${p.std||'–'}</td>`).join('')}</tr>
-      ${parties.map(x=>{ const rr=rg.filter(r=>r.party===x); return `<tr><td class="l">${sx(x)}</td><td>${rr.length}</td>${ps.map(p=>{ const a=avg(rr,p); return `<td${red(p,a)}>${f(p,a)}</td>`; }).join('')}</tr>`; }).join('')}</table></div></div>`;
+      ${parties.map(x=>{ const rr=rg.filter(r=>r.party===x); return `<tr><td class="l">${sx(x)}</td><td>${rr.length}</td>${ps.map(p=>{ const a=avg(rr,p); return `<td${red(p,a)}>${f(p,a)}</td>`; }).join('')}</tr>`; }).join('')}</table></div></div>`);
     return h;
   }
 
-  /* ---------- state-wise rate comparison across materials ---------- */
+  /* ---------- state-wise: synopsis, graph, then the tables folded away ---------- */
   function smatrix(items,title){
     const MINQ=5000, mode=SMX[sv]||'rate';
     const mm={}, ss={}, cell={};
-    items.forEach(r=>{ const m=r.mat||'–', s=r.place||'–'; (mm[m]||(mm[m]={k:m,val:0}) ).val+=r.val; (ss[s]||(ss[s]={k:s,val:0})).val+=r.val; const c=(cell[s]||(cell[s]={}))[m]||(cell[s][m]={qty:0,val:0}); c.qty+=r.qty; c.val+=r.val; });
+    items.forEach(r=>{ const m=r.mat||'–', s=r.place||'–'; (mm[m]||(mm[m]={k:m,val:0})).val+=r.val; (ss[s]||(ss[s]={k:s,val:0})).val+=r.val; const c=(cell[s]||(cell[s]={}))[m]||(cell[s][m]={qty:0,val:0}); c.qty+=r.qty; c.val+=r.val; });
     const ms=Object.keys(mm).map(k=>mm[k]).sort((a,b)=>b.val-a.val), cut=ms.length>10, cols=ms.slice(0,10).map(x=>x.k), sts=Object.keys(ss).map(k=>ss[k]).sort((a,b)=>b.val-a.val).map(x=>x.k);
-    if(!cols.length) return '';
-    const lim={}; cols.forEach(m=>{ const v=sts.map(s=>cell[s]&&cell[s][m]).filter(c=>c&&c.qty>=MINQ).map(c=>c.val/c.qty); lim[m]=v.length>1?{lo:Math.min.apply(null,v),hi:Math.max.apply(null,v)}:null; });
+    if(!cols.length) return {html:'',gap:null};
+    const lim={}; let gap=null;
+    cols.forEach(m=>{ const v=sts.map(s=>({s:s,c:cell[s]&&cell[s][m]})).filter(x=>x.c&&x.c.qty>=MINQ).map(x=>({s:x.s,r:x.c.val/x.c.qty}));
+      if(v.length>1){ v.sort((a,b)=>a.r-b.r); lim[m]={lo:v[0].r,hi:v[v.length-1].r,loS:v[0].s,hiS:v[v.length-1].s}; const g=lim[m].hi-lim[m].lo; if(!gap||g>gap.g) gap={m:m,g:g,lo:lim[m].lo,hi:lim[m].hi,loS:lim[m].loS,hiS:lim[m].hiS}; } else lim[m]=null; });
     const body=sts.map(s=>`<tr><td class="l">${sx(s)}</td>${cols.map(m=>{ const c=cell[s]&&cell[s][m]; if(!c||!(c.qty>0)) return '<td class="mut">–</td>';
       if(mode==='qty') return `<td>${tn(c.qty)}</td>`;
       const r=c.val/c.qty, L=lim[m], low=c.qty<MINQ, cl=low?' class="mut" style="font-style:italic"':(L&&Math.abs(r-L.lo)<1e-9?' class="good" style="font-weight:700"':(L&&Math.abs(r-L.hi)<1e-9?' class="bad" style="font-weight:700"':''));
       return `<td${cl} title="${tn(c.qty)} t">${n2(r)}</td>`; }).join('')}</tr>`).join('');
-    const gap=mode==='rate'?`<tr class="tot"><td class="l">Gap (highest − lowest)</td>${cols.map(m=>`<td>${lim[m]?n2(lim[m].hi-lim[m].lo):'–'}</td>`).join('')}</tr>`:'';
-    return `<h3 class="dsh" style="margin-top:14px">${title}</h3><div class="seg" id="puSMx"><button data-mx="rate" class="${mode==='rate'?'on':''}">Avg rate ₹/kg</button><button data-mx="qty" class="${mode==='qty'?'on':''}">Quantity (t)</button></div>
-      <div class="card"><div class="scroll vs" style="max-height:460px"><table><tr><th class="l">State</th>${cols.map(m=>`<th>${sx(m)}</th>`).join('')}</tr>${body}${gap}</table></div>
+    const gp=mode==='rate'?`<tr class="tot"><td class="l">Gap (highest − lowest)</td>${cols.map(m=>`<td>${lim[m]?n2(lim[m].hi-lim[m].lo):'–'}</td>`).join('')}</tr>`:'';
+    const html=`<h3 class="dsh" style="margin-top:14px">${title}</h3><div class="seg" id="puSMx"><button data-mx="rate" class="${mode==='rate'?'on':''}">Avg rate ₹/kg</button><button data-mx="qty" class="${mode==='qty'?'on':''}">Quantity (t)</button></div>
+      <div class="card"><div class="scroll vs" style="max-height:460px"><table><tr><th class="l">State</th>${cols.map(m=>`<th>${sx(m)}</th>`).join('')}</tr>${body}${gp}</table></div>
       <div class="sub" style="margin-top:6px">${mode==='rate'?'Green = lowest rate and red = highest rate for that material (states with 5 t or more). Grey italic = less than 5 t, not compared. Touch a rate to see its quantity.':'Quantity purchased in tonnes.'}${cut?' Top 10 materials by value shown.':''}</div></div>`;
+    return {html:html,gap:gap};
+  }
+  function stateSection(items,rows,label){
+    const sm=smatrix(items,'State-wise rate comparison · '+label);
+    const g={}; rows.forEach(r=>{ const o=g[r.place]||(g[r.place]={k:r.place,qty:0,val:0,n:0}); o.qty+=r.qty; o.val+=r.val; o.n++; });
+    const sl=Object.keys(g).map(k=>g[k]).sort((a,b)=>b.val-a.val), T=sum(rows,r=>r.val), Q=sum(rows,r=>r.qty);
+    if(!sl.length) return '';
+    const L=[`<b>${sl.length} states</b> supplied ${tn(Q)} t worth ${money(T)}. Top 3: ${sl.slice(0,3).map(x=>`<b>${sx(x.k)}</b> ${pct(x.val/T,0)}`).join(', ')}.`];
+    const el5=sl.filter(x=>x.qty>=5000);
+    if(el5.length>1){ const a=el5.slice().sort((p,q)=>p.val/p.qty-q.val/q.qty), lo=a[0], hi=a[a.length-1]; L.push(`Overall average rate is lowest in <b>${sx(lo.k)}</b> (₹ ${rate(lo.val,lo.qty)}/kg) and highest in <b>${sx(hi.k)}</b> (₹ ${rate(hi.val,hi.qty)}/kg). This also reflects the material mix.`); }
+    if(sm.gap) L.push(`Biggest like-for-like rate gap: <b>${sx(sm.gap.m)}</b>, ₹ ${n2(sm.gap.g)}/kg (lowest in ${sx(sm.gap.loS)} ₹ ${n2(sm.gap.lo)}, highest in ${sx(sm.gap.hiS)} ₹ ${n2(sm.gap.hi)}).`);
+    const top=sl.slice(0,8);
+    pend.push(()=>{ const c=mk('puSt',{type:'bar',data:{labels:top.map(x=>x.k),datasets:[{type:'bar',label:'Purchase value (₹ lakh)',data:top.map(x=>+(x.val/1e5).toFixed(1)),backgroundColor:C.bo,yAxisID:'y'},{type:'line',label:'Avg rate ₹/kg',data:top.map(x=>x.qty>0?+(x.val/x.qty).toFixed(2):null),borderColor:C.std,backgroundColor:C.std,yAxisID:'y1',tension:.2}]},
+      options:{plugins:{legend:{position:'bottom'}},scales:{y:{title:{display:true,text:'₹ lakh'}},y1:{position:'right',grid:{drawOnChartArea:false},title:{display:true,text:'₹ / kg'}}}}}); if(c) pch.push(c); });
+    return `<h3 class="dsh" style="margin-top:14px">State-wise purchase · summary</h3>${syn(L)}<div class="card" style="margin-top:12px"><h3>Top states · purchase value and average rate</h3><div class="chd"><canvas id="puSt"></canvas></div></div>`
+      +det('st','Show state-wise tables',group('Place-wise purchase (state)','Place',rows,r=>r.place,0)+sm.html);
   }
 
   /* ---------- Pet bottle ---------- */
@@ -1174,7 +1219,7 @@ RENDER.purchase = ()=>{
     let h=kpis(rows,ml)+charts(rows,ml);
     h+=`<h3 class="dsh" style="margin-top:14px">Material-wise purchase</h3><div class="card">${tbl(['Material','Trucks','Qty (t)','Value (₹ ’000)','Avg rate ₹/kg','Share of value'],mrows,`<tr class="tot"><td class="l">Total</td><td></td><td>${tn(MQ)}</td><td>${n0(MT/1000)}</td><td>${rate(MT,MQ)}</td><td>100%</td></tr>`)}
       <div class="sub" style="margin-top:6px">Average rate = total value ÷ total quantity of that material. A truck carrying mixed material is counted once under each material it contains.</div></div>`;
-    h+=group('Party-wise purchase','Party',rows,r=>r.party,0)+group('Place-wise purchase (state)','Place',rows,r=>r.place,0)+smatrix(BM.filter(r=>r.date).map(r=>({place:r.place||'–',mat:r.mat,qty:num(r.qty),val:num(r.amt)})),'State-wise rate comparison · bottle to bottle');
+    h+=group('Party-wise purchase','Party',rows,r=>r.party,0)+stateSection(BM.filter(r=>r.date).map(r=>({place:r.place||'–',mat:r.mat,qty:num(r.qty),val:num(r.amt)})),rows,'bottle to bottle');
     h+=`<h3 class="dsh" style="margin-top:14px">Date-wise purchase</h3><div class="card">${tbl(['Date'].concat(GH),trend(rows).map(o=>grow(Object.assign({},o,{k:dfull(o.k)}),sum(rows,r=>r.val))),gtot(rows))}</div>`;
     const names=[],stds=[]; for(let i=1;i<=16;i++){ names.push(M['param'+i]||''); const s=M['std'+i]; stds.push(s===''||s==null||!isFinite(+s)?null:+s); }
     const bp=[]; for(let i=1;i<=16;i++){ if(!names[i-1]) continue; const s=stds[i-1], q='q'+i; bp.push({n:names[i-1],dp:2,get:r=>{ const x=r.raw[q]; return (x===''||x==null)?null:num(x); },std:s!=null&&s>0?'up to '+n2(s):null,bad:s!=null&&s>0?(x=>x>s+1e-9):null}); }
@@ -1196,7 +1241,7 @@ RENDER.purchase = ()=>{
   /* ---------- Flake ---------- */
   function flake(){
     const rows=ROWS.f, ml=grp(rows,r=>r.mat);
-    let h=kpis(rows,ml)+charts(rows,ml)+group('Material-wise purchase','Material',rows,r=>r.mat,0)+group('Party-wise purchase','Party',rows,r=>r.party,0)+group('Place-wise purchase (state)','Place',rows,r=>r.place,0)+smatrix(rows.map(r=>({place:r.place,mat:r.mat,qty:r.qty,val:r.val})),'State-wise rate comparison · material to material');
+    let h=kpis(rows,ml)+charts(rows,ml)+group('Material-wise purchase','Material',rows,r=>r.mat,0)+group('Party-wise purchase','Party',rows,r=>r.party,0)+stateSection(rows.map(r=>({place:r.place,mat:r.mat,qty:r.qty,val:r.val})),rows,'material to material');
     h+=`<h3 class="dsh" style="margin-top:14px">Date-wise purchase</h3><div class="card">${tbl(['Date'].concat(GH),trend(rows).map(o=>grow(Object.assign({},o,{k:dfull(o.k)}),sum(rows,r=>r.val))),gtot(rows))}</div>`;
     const PPMSTD=250, ppmN=r=>{ const x=parseFloat(r.raw.ppm); return isFinite(x)?x:0; };
     h+=qualBlock({title:'Quality · standard vs actual (flake)',rows:rows,grpLabel:'materials',grpOf:r=>r.mat,tested:r=>true,params:[
@@ -1214,7 +1259,7 @@ RENDER.purchase = ()=>{
     /* standard: IV 0.550 or more, melting point 250 to 260 °C, ash up to 0.30 %, moisture below 1 % */
     const OS={iv:r=>{ const x=num(r.raw.iv); return x>0&&x<0.55; }, melt:r=>{ const x=num(r.raw.melt); return x>0&&(x<250||x>260); }, ash:r=>num(r.raw.ash)>0.3, moist:r=>num(r.raw.moist)>=1};
     const anyBad=r=>OS.iv(r)||OS.melt(r)||OS.ash(r)||OS.moist(r);
-    let h=kpis(rows,ml)+charts(rows,ml)+group('Material-wise purchase','Material',rows,r=>r.mat,0)+group('Party-wise purchase','Party',rows,r=>r.party,0)+group('Place-wise purchase (state / city)','Place',rows,r=>r.place,0)+smatrix(rows.map(r=>({place:r.place,mat:r.mat,qty:r.qty,val:r.val})),'State-wise rate comparison · material to material');
+    let h=kpis(rows,ml)+charts(rows,ml)+group('Material-wise purchase','Material',rows,r=>r.mat,0)+group('Party-wise purchase','Party',rows,r=>r.party,0)+stateSection(rows.map(r=>({place:r.place,mat:r.mat,qty:r.qty,val:r.val})),rows,'material to material');
     h+=`<h3 class="dsh" style="margin-top:14px">Date-wise purchase</h3><div class="card">${tbl(['Date'].concat(GH),trend(rows).map(o=>grow(Object.assign({},o,{k:dfull(o.k)}),sum(rows,r=>r.val))),gtot(rows))}</div>`;
     h+=qualBlock({title:'Quality · standard vs actual (Other RM)',rows:rows,grpLabel:'materials',grpOf:r=>r.mat,tested:r=>true,params:[
       {n:'IV (dl/g)',dp:3,get:r=>num(r.raw.iv)>0?num(r.raw.iv):null,std:'0.550 or more',bad:x=>x<0.55},
@@ -1227,12 +1272,13 @@ RENDER.purchase = ()=>{
   }
 
   function draw(){
-    pch.forEach(c=>{ try{c.destroy();}catch(e){} }); pch=[];
+    pch.forEach(c=>{ try{c.destroy();}catch(e){} }); pch=[]; pend=[];
     const r=(sv==='b'?bottle:(sv==='f'?flake:other))(), asOf=M.asOf?dfull(M.asOf):'–';
     const tabs=[['b',B],['f',F],['o',O]].filter(x=>x[1].length);
     el.innerHTML=`<div class="seg" id="puSeg">${tabs.map(x=>`<button data-v="${x[0]}" class="${x[0]===sv?'on':''}">${NAME[x[0]]}</button>`).join('')}</div>
       <div class="sub" style="margin-bottom:10px">${sx(M.month||'')}${M.month?' · ':''}purchases up to <b>${asOf}</b></div>${r.html}`;
-    r.after();
+    r.after(); pend.forEach(f=>{ try{f();}catch(e){ console.error(e); } }); pend=[];
+    el.querySelectorAll('details[data-k]').forEach(d=>{ d.ontoggle=()=>{ OPEN[d.dataset.k]=d.open; }; });
     const ms=$('puMatSel'); if(ms) ms.onchange=()=>{ selM[sv]=ms.value; const o=r.ml.find(x=>x.k===ms.value)||{qty:0,val:0}; $('puMatRate').innerHTML='₹ '+rate(o.val,o.qty)+'<small>per kg · '+tn(o.qty)+' t</small>'; };
     el.querySelectorAll('#puSeg button').forEach(b=>b.onclick=()=>{ sv=b.dataset.v; draw(); });
     el.querySelectorAll('.seg button[data-g]').forEach(b=>b.onclick=()=>{ (QS[sv]||(QS[sv]={g:'all',p:'all'})).g=b.dataset.g; draw(); });
